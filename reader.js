@@ -49,9 +49,11 @@ async function open(data, name) {
   exported = null;
   showExport(false);
   $('export').hidden = true;
-  await doc?.destroy();
+  $('pages').hidden = true;
+  await doc?.loadingTask.destroy();
   doc = null;
   pages = [];
+  dz.clear(); // (what was translated, and the terms for DeepSeek, were the last file's)
   original.replaceChildren();
   text.replaceChildren();
   $('name').textContent = name;
@@ -68,7 +70,7 @@ async function open(data, name) {
     if (mine === opened) fail(e?.name === 'PasswordException' ? '此 PDF 受密码保护，无法打开' : '无法打开此文件，可能不是有效的 PDF');
     return;
   }
-  if (mine !== opened) return loaded.destroy();
+  if (mine !== opened) return loaded.loadingTask.destroy();
   doc = loaded;
   // The file's own title, when it has a real one, names it better than "1706.03762v7" does, and
   // it is what DeepSeek is told the page is about.
@@ -114,7 +116,8 @@ async function open(data, name) {
     section.append(chip);
     let rawLine = null; // formula and table bits next to each other share one small line
     const sizes = new Map(); // characters of prose at each type size
-    for (const para of paragraphs(content.items)) {
+    const all = paragraphs(content.items);
+    for (const [i, para] of all.entries()) {
       const what = kind(para);
       if (quiet && isAppendix(para)) quiet = false;
       // A paragraph's box covers what its strings do not (a link's frame, an underline). A few
@@ -139,7 +142,7 @@ async function open(data, name) {
       entry.paras.push(kept);
       paraOf.set(made, { entry, boxes: kept.boxes });
       section.append(made);
-      if (isReferences(para)) quiet = true;
+      if (isReferences(para, all.slice(i + 1))) quiet = true;
     }
     // A line of addresses is text when it stands alone (a footnote of links). Beside another one on
     // its row, or beside a figure's own text, it is part of a block: the authors on a first page,
@@ -677,7 +680,10 @@ const openFile = async (file) => {
   if (file) open(await file.arrayBuffer(), file.name.replace(/\.pdf$/i, ''));
 };
 $('open').addEventListener('click', () => $('file').click());
-$('file').addEventListener('change', () => openFile($('file').files[0]));
+$('file').addEventListener('change', () => {
+  openFile($('file').files[0]);
+  $('file').value = ''; // (or the same file picked again, after another was dropped, would be no change)
+});
 addEventListener('dragover', (event) => {
   event.preventDefault();
   document.body.classList.add('is-over');

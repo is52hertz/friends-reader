@@ -80,9 +80,17 @@ async function guide(sw) {
   await page.setViewportSize({ width: 1280, height: 900 });
   if (!builtin) {
     await page.waitForSelector('#own-key', { state: 'visible', timeout: 5000 }).catch(() => {});
-    check('without a key it asks for one, and says so over the steps', await page.isVisible('#key') && await page.isVisible('#offline') && /API Key/.test(await page.textContent('#offline')));
+    check('without a key it asks for one, DeepSeek\'s to begin with, and says so over the steps', await page.isVisible('#key') && await page.isChecked('input[value="deepseek"]') && await page.isVisible('#offline') && /API Key/.test(await page.textContent('#offline')));
+    if (fake) {
+      await page.fill('#key', KEY);
+      await page.click('#save-key');
+      check('with a key that DeepSeek takes it is ready', await page.waitForFunction(() => document.getElementById('key-note').classList.contains('good') && document.getElementById('offline').hidden, undefined, { timeout: 12000 }).then(() => true, () => false), await page.textContent('#key-note'));
+    }
+    await page.click('label:has(input[value="google"])');
     await page.fill('#key', googleKey);
     await page.click('#save-key');
+    await page.waitForFunction(() => document.getElementById('key-note').classList.contains('good'), undefined, { timeout: 12000 }).catch(() => {});
+    await sw.evaluate(() => chrome.storage.local.remove('deepseekKey'));
   }
   await page.waitForFunction(() => document.getElementById('google-note').classList.contains('good') && document.getElementById('offline').hidden, undefined, { timeout: 12000 }).catch(() => {});
   check('says that Google can be reached, and the keys as they are bound', await page.evaluate(() => document.getElementById('google-note').textContent === 'Google 翻译连接正常' && document.getElementById('offline').hidden
@@ -125,7 +133,29 @@ async function guide(sw) {
   await page.fill('#key', 'sk-not-a-key');
   await page.click('#save-key');
   await page.waitForFunction(() => document.getElementById('key-note').classList.contains('bad'), undefined, { timeout: 15000 }).catch(() => {});
-  check('a key DeepSeek refuses is not kept', await sw.evaluate(async () => { const { engine, deepseekKey } = await chrome.storage.local.get({ engine: 'google', deepseekKey: '' }); return engine === 'google' && deepseekKey === ''; }), await page.locator('#key-note').textContent());
+  const refused = await sw.evaluate(async () => { const { engine, deepseekKey } = await chrome.storage.local.get({ engine: 'google', deepseekKey: '' }); return engine === 'google' && deepseekKey === ''; });
+  // One that is kept can be deleted on the settings page, which asks once more first; also while it is being
+  // tested there and another one is being checked here, whose answers then change nothing.
+  await sw.evaluate(() => chrome.storage.local.set({ deepseekKey: 'kept' }));
+  const options = await context.newPage();
+  await options.goto(page.url().replace('welcome.html', 'options.html'));
+  const kept = [];
+  await page.fill('#key', 'sk-not-a-key-either');
+  await options.click('#test-key');
+  await page.click('#save-key');
+  for (let i = 0; i < 2; i++) {
+    await options.waitForTimeout(100);
+    await options.click('#delete-key', { timeout: 3000 }).catch(() => {});
+    await options.waitForTimeout(100);
+    kept.push(await sw.evaluate(async () => 'deepseekKey' in await chrome.storage.local.get('deepseekKey')));
+  }
+  await page.waitForFunction(() => document.getElementById('key-note').classList.contains('bad'), undefined, { timeout: 15000 }).catch(() => {});
+  await options.waitForTimeout(1000);
+  const gone = [await options.textContent('#key-note'), !(await sw.evaluate(async () => (await chrome.storage.local.get({ deepseekKey: '' })).deepseekKey))];
+  if (shots) await options.screenshot({ path: `${shots}/options.png`, fullPage: true });
+  await options.close();
+  await sw.evaluate(() => chrome.storage.local.remove('deepseekKey'));
+  check('a key DeepSeek refuses is not kept, and one that is can be deleted on the settings page, with a second click', refused && kept.join() === 'true,false' && gone.join() === '已删除,true', [await page.locator('#key-note').textContent(), kept, gone]);
 
   // Without Google: said at once, over the steps.
   await sw.evaluate(() => { self.realFetch = self.fetch; self.fetch = () => Promise.reject(new TypeError('Failed to fetch')); });
@@ -159,7 +189,7 @@ try {
     await page.waitForFunction(() => !document.querySelector('dz-tr.dz-wait'), undefined, { timeout: 60000 });
     await page.waitForTimeout(300);
   };
-  if (googleKey) await sw.evaluate((key) => chrome.storage.local.set({ googleKey: key }), googleKey);
+  if (googleKey) await sw.evaluate((key) => chrome.storage.local.set({ googleKey: key, engine: 'google' }), googleKey);
   if (process.env.ENGINE === 'deepseek') {
     const deepseekKey = fake ? KEY : process.env.DEEPSEEK_KEY;
     if (!deepseekKey) throw new Error('ENGINE=deepseek needs DEEPSEEK_KEY in the environment');
@@ -254,6 +284,57 @@ try {
     await page.waitForTimeout(600);
     const boxTop = await page.evaluate(() => Math.round((document.querySelector('.mark')?.getBoundingClientRect().top ?? -999) - document.querySelector('.bar').offsetHeight));
     check('and the top of its box on the page is level with it', Math.abs(boxTop - landed.line) < 14, [boxTop, landed.line]);
+    // References as an entry of a list of contents, and as the heading in a draft with line numbers.
+    const other = await context.newPage();
+    await other.goto(page.url());
+    const small = await other.evaluate(async () => {
+      await new Promise((resolve, reject) => document.head.append(Object.assign(document.createElement('script'), { src: 'pdflib/pdf-lib.min.js', onload: resolve, onerror: reject })));
+      const made = await PDFLib.PDFDocument.create();
+      let sheet = made.addPage([612, 792]);
+      const line = (y, size, text, x = 72) => sheet.drawText(text, { x, y, size });
+      line(720, 14, 'Contents');
+      line(700, 10, '1 Introduction');
+      line(700, 10, '1', 500);
+      line(680, 10, 'References');
+      line(680, 10, '9', 500);
+      line(660, 10, '2 Results');
+      line(640, 10, 'Bibliography');
+      line(640, 10, '. . . . . . . .', 200);
+      line(640, 10, '11', 500);
+      line(600, 14, '1 Introduction');
+      line(580, 10, 'The proposed method keeps the parameters of the first stage fixed while the second stage is trained');
+      line(568, 10, 'on a much larger set of examples, which makes the whole procedure stable and simple to repeat.');
+      line(530, 14, 'References');
+      line(530, 14, '12', 40);
+      line(530, 5, '12', 500);
+      line(510, 10, '[1] A. Author. A paper about the many things that we have seen. Journal of Things, 2020.');
+      // (the appendix ends that list; the next one's heading has a line number as big as itself, to the right)
+      sheet = made.addPage([612, 792]);
+      line(720, 14, 'Appendix');
+      line(700, 10, 'The parameters of the second stage are listed here for all of the examples that were used.');
+      line(660, 10, 'Bibliography');
+      line(660, 10, '213', 540);
+      line(640, 10, 'Vaswani, A., Shazeer, N., and Parmar, N. Attention is all you need. In NeurIPS, 2017.');
+      line(640, 10, '214', 540);
+      return made.saveAsBase64();
+    });
+    await other.setInputFiles('#file', { name: 'contents.pdf', mimeType: 'application/pdf', buffer: Buffer.from(small, 'base64') });
+    await other.waitForFunction(() => document.querySelector('#text section') && !document.querySelector('.busy'), undefined, { timeout: 30000 });
+    const listed = await other.evaluate(async (base64) => {
+      const quiet = (start) => [...document.querySelectorAll('#text section > p')].find((el) => el.textContent.startsWith(start))?.classList.contains('raw');
+      const pdfjs = await import('./pdfjs/pdf.min.mjs');
+      const { translated } = await import('./pdf-export.js');
+      const doc = await pdfjs.getDocument({ data: Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)) }).promise;
+      let asked = '';
+      await translated(doc, { stopped: () => false, progress: () => {}, translate: async (items) => { asked += items.join('\n'); } }).catch(() => {});
+      return {
+        body: quiet('The proposed method'), list: quiet('[1]'), exported: [asked.includes('The proposed method'), asked.includes('A. Author')],
+        draft: { body: quiet('The parameters'), list: quiet('Vaswani'), exported: [asked.includes('The parameters'), asked.includes('Vaswani')] },
+      };
+    }, small);
+    check('References in a list of contents does not end the translation, its heading does, in the reader and in the export', listed.body === false && listed.list === true && listed.exported.join() === 'true,false', listed);
+    check('nor is that heading an entry of the contents for a line number as big as itself to its right', listed.draft.body === false && listed.draft.list === true && listed.draft.exported.join() === 'true,false', listed.draft);
+    await other.close();
     // The export: both versions, opened again and read.
     await page.click('#export');
     const words = async (both) => {
@@ -292,6 +373,36 @@ try {
     await page.click('label.show');
     await page.waitForTimeout(300);
     check('译文 off removes every translation', await count('#text dz-tr') === 0);
+    // Other files in the same tab, of one page and dropped with 译文 off, the second while a word of the one
+    // before is selected; then the first file picked again and 译文 switched on.
+    const shown = await looker(page);
+    const replaced = async (open) => {
+      await page.evaluate(() => { document.querySelector('#text section').id = 'before'; });
+      await open();
+      await page.waitForSelector('#before', { state: 'detached', timeout: 10000 }).catch(() => {});
+      await page.waitForFunction(() => document.querySelector('#text section') && !document.querySelector('.busy'), undefined, { timeout: 120000 });
+      return page.evaluate(() => ({ left: !!document.getElementById('before'), pages: document.querySelectorAll('.page').length, terms: window.duizhao.glossary() }));
+    };
+    const drop = () => page.evaluate(async () => {
+      if (!window.PDFLib) await new Promise((resolve, reject) => document.head.append(Object.assign(document.createElement('script'), { src: 'pdflib/pdf-lib.min.js', onload: resolve, onerror: reject })));
+      const made = await PDFLib.PDFDocument.create();
+      made.addPage([612, 300]).drawText('Another file with only a few plain words in it.', { x: 72, y: 250, size: 12 }); // (low: scrolling would hide the button too)
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([await made.save()], 'other.pdf', { type: 'application/pdf' }));
+      document.body.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+    });
+    const second = await replaced(drop);
+    await page.waitForTimeout(500);
+    await page.dblclick('#text section >> text=Another', { position: { x: 20, y: 10 }, timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(200);
+    const button = [!!await shown('.pick')];
+    const third = await replaced(drop);
+    button.push(!!await shown('.pick'));
+    check('another file takes the place of the one before, whose terms and selection button go with it', [second, third].every((now) => !now.left && now.pages === 1 && now.terms === '') && button.join() === 'true,false' && await page.isVisible('#export'), [second, third, button]);
+    const again = await replaced(() => page.setInputFiles('#file', url));
+    await page.click('label.show');
+    await settle();
+    check('the first one can be picked again, and is translated', !again.left && again.pages === source.pages && await count('#text dz-tr.dz-block') > 2 && await count('dz-tr.dz-err') === 0, [again, await count('#text dz-tr.dz-block')]);
     check('no script errors', errors.length === 0, errors);
     console.log(failed ? `\n${failed} failed` : '\nall passed');
   } else if (url) {
@@ -322,7 +433,11 @@ try {
   } else {
     const html = readFileSync(path.join(EXT, 'test/page.html'));
     const app = readFileSync(path.join(EXT, 'test/app.html'));
-    server = createServer((request, response) => response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(request.url.startsWith('/app') ? app : html)).listen(0, '127.0.0.1');
+    // (no <main> to go by, and a trail of breadcrumbs, whose name the checks also put round everything)
+    const bare = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>bare</title></head><body><div id="round"><nav class="breadcrumbs"><p id="trail">You are here in the shop</p></nav>
+      <div class="breadcrumbs"><p id="shop"><a href="#">Home page of the shop</a></p><p id="tools">All our garden tools</p></div>
+      <ul><li id="talk"><a href="#">Talk</a></li></ul><div id="head"><h2 style="display: inline">History</h2></div><div id="hidden"><h2 hidden>Account</h2>Log in</div><p id="a">The build is running on the main server now.</p><section><p id="b">A second paragraph follows the first one here.</p></section></div></body></html>`;
+    server = createServer((request, response) => response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(request.url.startsWith('/app') ? app : request.url === '/bare' ? bare : html)).listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.waitForTimeout(800);
@@ -503,6 +618,47 @@ try {
     await drag('#td');
     check('no button once it is switched off in settings', !await shown('.pick'));
     await sw.evaluate(() => chrome.storage.local.set({ select: true }));
+
+    // Names and marks that mean a piece of the page, on what is round all of it: they change nothing.
+    await page.goto(`http://127.0.0.1:${server.address().port}/bare`);
+    await page.waitForTimeout(500);
+    const NAMES = {
+      breadcrumbs: { body: 'home avada-has-breadcrumb-mobile-hidden', round: 'page has-breadcrumbs' },
+      contents: { html: 'vector-toc-available', body: 'page-with-toc', round: 'page-with-toc' },
+      'do not translate': { html: 'notranslate', translate: 'no' },
+      'fullPage.js': { html: 'fp-enabled', body: 'fp-viewing-first-0', round: 'section fp-section' },
+    };
+    const name = (names) => page.evaluate((all) => {
+      const { documentElement: root, body } = document;
+      for (const [el, value] of [[root, all.html], [body, all.body], [document.getElementById('round'), all.round]]) el.className = value || '';
+      root.translate = all.translate !== 'no';
+    }, names);
+    const done = () => page.evaluate(() => [...document.querySelectorAll('dz-tr')].map((el) => el.closest('[id]').id).join());
+    const named = {};
+    for (const [which, names] of Object.entries({ none: {}, ...NAMES })) {
+      await name(names);
+      await toggle();
+      await settle();
+      named[which] = await done();
+      await toggle();
+    }
+    check('the name of breadcrumbs, a table of contents or fullPage.js, or "do not translate", round the whole page: the heading and both paragraphs translated, not a trail or a single word', Object.values(named).every((ids) => ids === 'head,a,b'), named);
+    const all = Object.values(NAMES);
+    const every = (key) => all.map((names) => names[key]).filter(Boolean).join(' ');
+    await name({ html: every('html'), body: every('body'), round: every('round'), translate: 'no' });
+    await page.hover('#a', { position: { x: 30, y: 10 } });
+    await page.keyboard.press('Alt');
+    await settle();
+    const pointed = await done();
+    await page.keyboard.press('Alt');
+    await drag('#b');
+    const offered = await shown('.pick');
+    await page.mouse.click(1200, 850);
+    await sw.evaluate(async () => { const [tab] = await chrome.tabs.query({ active: true }); return chrome.tabs.sendMessage(tab.id, { type: 'full' }); });
+    await page.waitForFunction(() => /\p{Script=Han}/u.test(document.getElementById('a').textContent), undefined, { timeout: 15000 }).catch(() => {});
+    check('and with all of them at once the hover key, the selection button and 整页中文 work', pointed === 'a' && !!offered && /\p{Script=Han}/u.test(await page.textContent('#a')), [pointed, !!offered, await page.textContent('#a')]);
+    await sw.evaluate(() => chrome.storage.local.set({ fullSites: [] }));
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
 
     }
     if (part('hover') || part('places')) {
@@ -721,7 +877,7 @@ try {
       const text = (id) => document.getElementById(id)?.textContent.replace(/\s+/g, ' ').trim();
       const ids = ['home', 'pricing', 'dir', 'user', 'author', 'signin', 'signup', 'tracked', 'counted', 'counted-n', 'stars', 'file', 'icon', 'title', 'sentence', 'link', 'bold',
         'count', 'n', 'code', 'named', 'named-link', 'big', 'row-1', 'row-2', 'card', 'tip', 'lab', 'opt1', 'opt2', 'pre', 'edit', 'zh', 'no', 'fp',
-        'live', 'clicker', 'privacy', 'rights', 'order', 'o1', 'o2', 't1', 't2', 't3', 't4', 'tab-text', 'chip', 'chip-say', 'lang-now-text', 'lang-1', 'lang-1e', 'lang-3', 'lang-3e', 'new-act', 'new-tab', 'new-mark', 'new-card'];
+        'live', 'clicker', 'privacy', 'rights', 'order', 'o1', 'o2', 't1', 't2', 't3', 't4', 'tab-text', 'chip', 'chip-say', 'likes', 'built', 'front', 'handed', 'lang-now-text', 'lang-1', 'lang-1e', 'lang-3', 'lang-3e', 'new-act', 'new-tab', 'new-mark', 'new-card'];
       return {
         ...Object.fromEntries(ids.map((id) => [id, text(id)])),
         outs: document.querySelectorAll('dz-tr').length, look: 'dzStyle' in document.documentElement.dataset,
@@ -808,6 +964,18 @@ try {
       [first.body.slice(Math.max(0, differs - 60), differs + 60), off.body.slice(Math.max(0, differs - 60), differs + 60)]);
     check('整页中文 off: the site is no longer remembered', (await sw.evaluate(() => chrome.storage.local.get('fullSites'))).fullSites?.length === 0);
 
+    // The site changes the start of three texts, hands an icon on from one text to another, and takes the form out and puts it back.
+    const restart = async () => {
+      await page.evaluate(() => { window.restart(); window.takeOut(); });
+      await page.waitForTimeout(500);
+      await page.evaluate(() => window.putBack());
+      await calm();
+      await page.evaluate(() => window.handOn());
+      await calm();
+      const { likes, built, front, handed, lab, go } = await read();
+      return [likes, built, front, handed, lab, go];
+    };
+
     // On again: from the cache. Then the site changes its own page, as an app does all day.
     const asked2 = await sw.evaluate(() => self.requests);
     await tell('full');
@@ -816,10 +984,18 @@ try {
     await page.evaluate(() => window.rewrite('The deploy has finished on the backup server.'));
     await page.evaluate(() => window.addItem('A new member joined the design team today.'));
     await page.evaluate(() => window.rerender());
-    await calm();
+    const restarted = await restart();
     const later = await page.evaluate(() => ({ live: document.getElementById('live').textContent, item: document.querySelector('#list li').textContent, sentence: document.getElementById('sentence').textContent }));
-    check('整页中文: words the site writes into a translated text are translated in their turn', zh.test(later.live) && later.live !== now.live, [now.live, later.live]);
-    check('整页中文: so is what the site adds', zh.test(later.item), later.item);
+    check('整页中文: words the site writes into a translated text are translated in their turn', zh.test(later.live) && later.live !== now.live
+      && restarted.every((text) => zh.test(text) && !/[a-z]{3}/i.test(text)) && /13/.test(restarted[0]) && !/12/.test(restarted[0]), [now.live, later.live, restarted]);
+    // Of two texts with the same words one is sent and the other waits for it: also when the site changes the first before its turn.
+    const asked3 = await sw.evaluate(() => self.requests);
+    await page.evaluate(() => window.addMany());
+    for (let i = 0; i < 50 && await sw.evaluate(() => self.requests) < asked3 + 3; i++) await page.waitForTimeout(20);
+    await page.evaluate(() => window.pair[0].prepend(document.createElementNS('http://www.w3.org/2000/svg', 'svg')));
+    await calm();
+    const pair2 = await page.evaluate(() => window.pair.map((el) => el.textContent));
+    check('整页中文: so is what the site adds, more than fits the first requests and changed before its turn', zh.test(later.item) && pair2.every((text) => zh.test(text)), [later.item, pair2]);
     check('整页中文: a sentence the site rewrote in part is translated whole again', zh.test(later.sentence) && !/[a-z]{4,} [a-z]{4,} [a-z]{3,}/.test(later.sentence) && later.sentence !== now.sentence, [now.sentence, later.sentence]);
 
     await page.evaluate(() => window.newBody());
@@ -891,7 +1067,37 @@ try {
     await calm();
     check('整页中文: 恢复自动 gives the label back to the site\'s learned word', !!again && (await read()).t1 === '组员' && !(await termRows()).some(([k]) => k.startsWith('me /')), (await read()).t1);
 
-    // A review's suggestion: put to the reader in a card, and nothing changes without a yes.
+    // A review, begun as the page opens once thirty labels are new: what it would send, caught on its way.
+    const reviewAsks = await (async () => {
+      const own = await sw.evaluate(async (engine) => {
+        const from = { url: 'http://127.0.0.1/' };
+        await learn({ engine, terms: [...Array.from({ length: 30 }, (_, i) => [`made up ${i}`, `编的 ${i}`]), ['明日の会議は中止します。', '编的一句。']] }, from);
+        await fix({ source: 'made up too', t: '也是编的' }, from);
+        await fix({ source: 'a whole sentence the reader once set right.', t: '改好的一句。' }, from);
+        await fix({ source: '来週の予定はまだ決まっていません。', t: '改好的一句。' }, from);
+        const { deepseekKey } = await chrome.storage.local.get('deepseekKey');
+        if (!deepseekKey) await chrome.storage.local.set({ deepseekKey: 'none' });
+        tried.clear();
+        const real = self.fetch;
+        self.fetch = (...args) => {
+          if (!args[1]?.body?.includes('待核查：')) return real(...args);
+          self.fetch = real;
+          self.caught = JSON.parse(args[1].body).messages.at(-1).content;
+          return Promise.reject(new TypeError('caught'));
+        };
+        return !!deepseekKey;
+      }, who);
+      await page.reload();
+      await calm();
+      return sw.evaluate(async ([engine, had]) => {
+        const store = (await db()).transaction('terms', 'readwrite').objectStore('terms');
+        for (const k of await settled(store.getAllKeys())) if (/\n(made up |a whole sentence |明日|来週)/.test(k)) store.delete(k);
+        await finished(store.transaction);
+        if (!had) await chrome.storage.local.remove('deepseekKey');
+        return self.caught || '';
+      }, [who, own]);
+    })();
+    // Its suggestion: put to the reader in a card, and nothing changes without a yes.
     const suggest = (better) => sw.evaluate(async ([engine, t]) => {
       const store = (await db()).transaction('terms', 'readwrite').objectStore('terms');
       store.put({ k: '127.0.0.1\nask\nteam members', t, was: '组员', why: '这里指团队里的人', by: engine });
@@ -906,7 +1112,9 @@ try {
     await suggest('团队成员');
     await page.waitForTimeout(500);
     const reviewCard = await shown('.asks');
-    check('整页中文: what a review would change is put to the reader: the label, its word now, the better one, why', ['team members', '组员', '团队成员', '这里指团队里的人'].every((part) => reviewCard?.text.includes(part)) && (await read()).t1 === '组员', reviewCard?.text);
+    check('整页中文: a review is sent the site\'s name, labels and their words, no title and no sentence; what it would change is put to the reader: the label, its word now, the better one, why',
+      ['127.0.0.1', 'made up 7 => 编的 7', 'made up too => 也是编的'].every((part) => reviewAsks.includes(part)) && !/duizhao test app|a whole sentence|明日|来週/.test(reviewAsks)
+      && ['team members', '组员', '团队成员', '这里指团队里的人'].every((part) => reviewCard?.text.includes(part)) && (await read()).t1 === '组员', [reviewAsks, reviewCard?.text]);
     const askItem = await shown('.asks li');
     await page.mouse.move(askItem.x + askItem.width / 2, askItem.y + 8);
     await page.waitForTimeout(150);
@@ -937,11 +1145,15 @@ try {
       console.log(`      (the review read ${reviewed.result.read} labels and named: ${reviewed.asked.map(([source, was, t]) => `${source} ${was} → ${t}`).join('; ')})`);
     }
 
-    // The side-by-side key on such a page: side by side, and the page's own words back under it.
+    // The side-by-side key on such a page: side by side, and the page's own words back under it,
+    // what the site has changed since among them.
+    await restart();
     const pair = await toggle();
     await settle();
     const paired = await read();
-    check('对照 from 整页中文: the page\'s words are back, with translations under them', pair.on === true && pair.full === false && paired.title.startsWith(first.title) && paired.outs > 3, [pair, paired.title, paired.outs]);
+    check('对照 from 整页中文: the page\'s words are back, with translations under them', pair.on === true && pair.full === false && paired.title.startsWith(first.title) && paired.outs > 3
+      && paired.likes.startsWith('13 people like this page') && paired.built.startsWith('your build is running') && paired.front.startsWith('The whole project has a new home. The work on it is done now.')
+      && paired.lab.startsWith(first.lab) && paired.go === first.go, [pair, paired.title, paired.outs, paired.likes, paired.built, paired.front, paired.lab, paired.go]);
     await toggle();
     await sw.evaluate(() => chrome.storage.local.set({ fullSites: [] }));
     check('整页中文: no script errors on the page', errors.length === 0, errors);

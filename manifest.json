@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Friends Reader",
   "description": "提供对照翻译（段落下方插入译文，保留原排版）和整页中文（菜单、按钮与正文替换为中文，按网站记住）。自动跳过代码和公式，支持划词翻译、PDF 对照阅读与导出，可选 Google 或 DeepSeek。",
-  "version": "0.15.1",
+  "version": "0.15.2",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArCKknFzfBXnkcM4q7ZzFWnzH5ZbPAjp3PsXIUQJ8s27LNM1nZ9290BQIJFhql4Z2JR2oOpmTta3ayMzsAcUnjnLEcwS0kYbnv8Ot+c73+3YAFigSw6R8WpEX9ySYprTrQj6TJmKm6mEmIDwk9PUD8ic3luSgVn7/DJUiaVnelZzzvh0iYWfdd1yj2J2xhZDL4+vi5PylUzdgAd98ZdhMH/cNfKK02S0+Q/V5J3PU0+uKbO0wncCbrBLfQxiuIwqNnO6u0Rmt+ViHW89a9+xPeNV03RHC0Cp9RquwZVSqa8dK1BI6I/FrcJcs6tjEZfbro5VDtdDtrIWwVUmlbcRD8wIDAQAB",
   "permissions": ["storage"],
   "host_permissions": [

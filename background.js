@@ -14,7 +14,8 @@ const DEEPSEEK_URL = 'https://api.deepseek.com';
 const MODEL = 'deepseek-flash';
 const TARGET = 'zh-CN';
 
-// sites: opened in the side-by-side mode. fullSites: opened in whole-page mode (整页中文).
+// sites: opened in the side-by-side mode. fullSites: opened in whole-page mode (整页中文). (The engine is
+// written down at the install, below.)
 const DEFAULTS = { engine: 'google', style: 'muted', sites: [], fullSites: [], select: true, hover: true, hoverKey: 'Alt', hoverText: 'after', hoverButton: 'float' };
 const ENGINES = ['google', 'deepseek'];
 
@@ -42,8 +43,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return true;
 });
 
-// A first install opens the guide; an update or a reload does not.
-chrome.runtime.onInstalled.addListener(({ reason }) => {
+// The engine to begin with: Google where it works without a key or has the reader's, else DeepSeek. Written down
+// once, before any page asks. A first install then opens the guide; an update or a reload does not.
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  const { engine, googleKey } = await chrome.storage.local.get(['engine', 'googleKey']);
+  if (!engine) await chrome.storage.local.set({ engine: BUILTIN.google || googleKey ? 'google' : 'deepseek' });
   if (reason === 'install') chrome.tabs.create({ url: 'welcome.html' });
 });
 
@@ -475,13 +479,13 @@ const word = (value, max) => (typeof value === 'string' && value.length <= max ?
 // The words of the page's site: the reader's own, the engine's, and what a review would change
 // and the reader has not yet said yes or no to. Asking for them is also when a review is begun,
 // if enough labels have been learned since the last one.
-async function siteTerms({ engine, title }, sender) {
+async function siteTerms({ engine }, sender) {
   const host = hostOf(sender);
   if (!host || !ENGINES.includes(engine)) return { fixed: [], learned: [], asks: [] };
   const [mine, said, asked] = await Promise.all([termsOf(host, ME), termsOf(host, engine), termsOf(host, ASK)]);
   const own = new Set(mine.rows.map(sourceOf));
   const now = new Map(said.rows.map((row) => [sourceOf(row), row.t]));
-  if (said.rows.filter((row) => !row.r).length >= REVIEW_FROM) review(host, engine, false, typeof title === 'string' ? clip(title, 200) : '').catch(() => {});
+  if (said.rows.filter((row) => !row.r && isLabel(sourceOf(row))).length >= REVIEW_FROM) review(host, engine).catch(() => {});
   return {
     fixed: mine.rows.map((row) => [sourceOf(row), row.t]),
     learned: [...now],
@@ -553,12 +557,19 @@ async function termsClear({ host }) {
 // put to the reader on the page (content.js), who says yes or no. Measured on 82 labels Google
 // had given vercel.com: 25 named with thinking (74 s, 10,800 tokens written), 19 without
 // (2 s, 280 tokens); the six more were right, and a review runs once in a long while. Only the
-// labels and their translations are sent, never a page's text. ---
+// labels, their translations and the site's name are sent: no page's title, no sentence. ---
 
 const reviewing = new Set(); // hosts being reviewed now
 const tried = new Map(); // host → when a review was last begun: one that fails is not begun again at once
 
-async function review(host, engine, force = false, title = '') {
+// A label: up to three words. Not every row is one: the reader can set a whole sentence right too, and content.js,
+// which goes by the spaces, learns a short sentence in Japanese or Thai as if it were one word. There the words are counted.
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+const segmenter = new Intl.Segmenter('ja', { granularity: 'word' });
+const wordsIn = (part) => (UNSPACED.test(part) ? [...segmenter.segment(part)].filter((one) => one.isWordLike).length : 1);
+const isLabel = (source) => source.length <= 40 && source.split(' ').reduce((sum, part) => sum + wordsIn(part), 0) <= 3;
+
+async function review(host, engine, force = false) {
   const { deepseekKey } = await chrome.storage.local.get({ deepseekKey: '' });
   if (!deepseekKey) return { error: '未填写 DeepSeek API Key', nokey: true };
   if (reviewing.has(host) || (!force && Date.now() - (tried.get(host) || 0) < 600000)) return { busy: true };
@@ -567,13 +578,13 @@ async function review(host, engine, force = false, title = '') {
   // (a worker with nothing happening for thirty seconds is put to sleep, and this takes a minute)
   const awake = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
   try {
-    const [said, mine] = await Promise.all([termsOf(host, engine), termsOf(host, ME)]);
-    const fresh = said.rows.filter((row) => !row.r).slice(0, REVIEW_MAX);
+    const [said, mine] = (await Promise.all([termsOf(host, engine), termsOf(host, ME)])).map(({ rows }) => rows.filter((row) => isLabel(sourceOf(row))));
+    const fresh = said.filter((row) => !row.r).slice(0, REVIEW_MAX);
     if (!fresh.length) return { read: 0, found: 0 };
-    const settledWords = [...mine.rows, ...said.rows.filter((row) => row.r)].slice(0, 150);
+    const settledWords = [...mine, ...said.filter((row) => row.r)].slice(0, 150);
     const lines = (rows) => rows.map((row) => `${sourceOf(row)} => ${row.t}`).join('\n');
     const user = [
-      `下面是网站 ${host}${title ? `（其中一页的标题：${title}）` : ''} 界面上的短标签和它们现在的中文译法，每行一个，格式「原文 => 译法」（原文都写成了小写）。这些译法会长期固定用在这个网站上。`,
+      `下面是网站 ${host} 界面上的短标签和它们现在的中文译法，每行一个，格式「原文 => 译法」（原文都写成了小写）。这些译法会长期固定用在这个网站上。`,
       '请只挑出确实有问题的：意思译错的（比如把界面用语按字面翻成了别的意思）、产品名或套餐名不该翻却翻了的、同一个概念前后译法不一致的。译得普通但没有错的不要挑。中文与英文、数字之间留一个半角空格是有意的排版（如「12 月 15 日」「使用 GitHub」），不要因为空格的有无提建议。',
       '每个问题一行，格式「原文 => 建议译法 | 一句话原因」，原文照抄；不该翻的，建议译法就写它本来的写法。没有问题就只输出「无」。不要输出别的内容。',
       ...(settledWords.length ? ['', '已经定下来的译法（不用核查，只用来保持一致）：', lines(settledWords)] : []),

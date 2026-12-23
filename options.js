@@ -5,7 +5,7 @@
 
 const $ = (id) => document.getElementById(id);
 const DEFAULTS = { engine: 'google', style: 'muted', sites: [], fullSites: [], select: true, hover: true, hoverKey: 'Alt', hoverText: 'after', hoverButton: 'float', deepseekKey: '', googleKey: '' };
-// The two keys: where each is typed, saved and tested.
+// The two keys: where each is typed, saved, tested and deleted.
 const KEYS = { deepseekKey: { id: 'key', test: 'testKey', like: 'sk-…' }, googleKey: { id: 'google-key', test: 'testGoogle', like: 'AIza…' } };
 
 // Each look's preview: a sentence with a link and code, and its translation built the way
@@ -43,7 +43,7 @@ async function render() {
   for (const input of document.querySelectorAll('input[name="style"]')) input.checked = input.value === style;
   for (const [name, { id, like }] of Object.entries(KEYS)) {
     $(id).placeholder = rest[name] ? '已保存，输入新的 API Key 可替换' : like;
-    $(`test-${id}`).disabled = !rest[name];
+    $(`test-${id}`).disabled = $(`delete-${id}`).disabled = !rest[name];
   }
 
   // The two lists of sites: translated side by side on opening, and opened in whole-page mode.
@@ -125,18 +125,47 @@ for (const name of ['engine', 'style', 'hoverKey', 'hoverText', 'hoverButton']) 
 
 for (const name of ['select', 'hover']) $(name).addEventListener('change', () => chrome.storage.local.set({ [name]: $(name).checked }));
 
+// What cannot be taken back asks once more: the second click within a few seconds does it.
+function twice(button, sure, act) {
+  const says = button.textContent;
+  let armed = 0;
+  const rest = () => {
+    clearTimeout(armed);
+    armed = 0;
+    button.textContent = says;
+  };
+  button.addEventListener('click', () => {
+    if (armed) {
+      rest();
+      act();
+    } else {
+      button.textContent = sure;
+      armed = setTimeout(rest, 4000);
+    }
+  });
+}
+
 for (const [name, { id, test }] of Object.entries(KEYS)) {
+  let turn = 0; // bumped when the key is saved, tested or deleted: the answer to an older test is not shown
   $(`save-${id}`).addEventListener('click', async () => {
     const value = $(id).value.trim();
     if (!value) return note(id, '请先输入 API Key', 'bad');
+    turn++;
     await chrome.storage.local.set({ [name]: value });
     $(id).value = '';
     note(id, '已保存', 'good');
   });
   $(`test-${id}`).addEventListener('click', async () => {
+    const mine = ++turn;
     note(id, '测试中…');
     const reply = await chrome.runtime.sendMessage({ type: test }).catch(() => null) || { error: '扩展未响应，请刷新页面后重试' };
+    if (mine !== turn) return;
     note(id, reply.ok ? 'API Key 有效' : reply.error, reply.ok ? 'good' : 'bad');
+  });
+  twice($(`delete-${id}`), '确认删除', async () => {
+    turn++;
+    await chrome.storage.local.remove(name);
+    note(id, '已删除', 'good');
   });
 }
 
@@ -157,20 +186,7 @@ $('guide').addEventListener('click', () => chrome.tabs.create({ url: 'welcome.ht
 
 $('change-shortcut').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
 
-// Clearing asks once more: the second click within a few seconds does it.
-let armed = 0;
-$('clear-cache').addEventListener('click', async () => {
-  if (!armed) {
-    $('clear-cache').textContent = '确认清空';
-    armed = setTimeout(() => {
-      armed = 0;
-      $('clear-cache').textContent = '清空';
-    }, 4000);
-    return;
-  }
-  clearTimeout(armed);
-  armed = 0;
-  $('clear-cache').textContent = '清空';
+twice($('clear-cache'), '确认清空', async () => {
   await chrome.runtime.sendMessage({ type: 'cacheClear' });
   cache();
 });

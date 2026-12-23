@@ -12,7 +12,7 @@ Chrome, Edge and other Chromium browsers; a Safari build can be made on macOS.
 - **PDF reader**, and **PDF export** with the file's own layout: the translation alone, or beside the original.
 
 Install the zip from [Releases](https://github.com/is52hertz/friends-reader/releases/latest) as an unpacked extension. You need your own API key:
-DeepSeek, or Google Cloud Translation (so far tested against a stand-in only, not with a valid key). Text to be translated goes from your browser straight to that
+DeepSeek (the default), or Google Cloud Translation (so far tested against a stand-in only, not with a valid key). Text to be translated goes from your browser straight to that
 engine; there is no server of ours and no telemetry ([PRIVACY.md](PRIVACY.md), in Chinese).
 
 The interface, the documentation and most discussion are in Chinese; code, comments and commits are in English, and issues in

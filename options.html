@@ -30,6 +30,7 @@
           <input type="password" id="key" autocomplete="off" spellcheck="false" aria-label="DeepSeek API Key">
           <button type="button" id="save-key" class="btn primary">保存</button>
           <button type="button" id="test-key" class="btn">测试</button>
+          <button type="button" id="delete-key" class="btn danger">删除</button>
         </div>
         <p id="key-note" class="note" hidden></p>
       </div>
@@ -39,6 +40,7 @@
           <input type="password" id="google-key" autocomplete="off" spellcheck="false" aria-label="Google API Key">
           <button type="button" id="save-google-key" class="btn primary">保存</button>
           <button type="button" id="test-google-key" class="btn">测试</button>
+          <button type="button" id="delete-google-key" class="btn danger">删除</button>
         </div>
         <p id="google-key-note" class="note" hidden></p>
       </div>
@@ -82,7 +84,7 @@
     <section class="card">
       <h2>鼠标悬停翻译</h2>
       <label class="row">
-        <span class="text"><b>指向一段文字或一个按钮并按下触发键，仅翻译该处</b><small>再按一次即可取消。仅在按下时将该处文字发送至翻译引擎；使用 DeepSeek 时会附带网页标题与上文</small></span>
+        <span class="text"><b>指向一段文字或一个按钮并按下触发键，仅翻译该处</b><small>再按一次即可取消。仅在按下时将该处文字发送至翻译引擎；使用 DeepSeek 时会附带网页标题与上文，翻译按钮时还会附带网站地址</small></span>
         <span class="switch"><input type="checkbox" id="hover"><i></i></span>
       </label>
       <div id="hover-keys">
@@ -121,10 +123,10 @@
 
     <section class="card">
       <h2>整页中文的网站</h2>
-      <p class="label">打开这些网站的任意页面时，菜单、按钮和正文都会自动替换为中文，页面文字会发送至翻译引擎。在网站上按「整页中文」快捷键，或在扩展弹窗中点击「整页中文」即可添加；再次触发或在此处点击 × 即可取消自动翻译。</p>
+      <p class="label">打开这些网站的任意页面时，菜单、按钮和正文都会自动替换为中文，页面文字会发送至翻译引擎；使用 DeepSeek 时会附带网站地址、网页标题与上文。在网站上按「整页中文」快捷键，或在扩展弹窗中点击「整页中文」即可添加；再次触发或在此处点击 × 即可取消自动翻译。</p>
       <ul id="full-sites" class="sites"></ul>
       <p id="no-full-sites" class="empty">暂无网站</p>
-      <p class="label">每个网站会独立记住界面词条的译法：首次翻译的结果会在此网站固定沿用，不受清空缓存影响。若译法不准确，可在页面上按住 Option 并点击该处进行修改。填写 DeepSeek API Key 后，单个网站每新增 30 条译法会自动交由 DeepSeek 整体核查（仅发送词条与译法，不发送页面正文，约需一分钟），如有修改建议会在该网站页面角落提示；点击「核查」可立即执行。「重置译法」会清除自动记录的译法（手动修改的保留），下次打开时重新翻译。</p>
+      <p class="label">每个网站会独立记住界面词条的译法：首次翻译的结果会在此网站固定沿用，不受清空缓存影响。若译法不准确，可在页面上按住 Option 并点击该处进行修改。填写 DeepSeek API Key 后，单个网站每新增 30 条译法会自动交由 DeepSeek 整体核查，翻译引擎选择 Google 时也是如此（仅发送网站地址、词条与译法，不发送页面标题和正文，约需一分钟）。如有修改建议会在该网站页面角落提示；点击「核查」可立即执行。「重置译法」会清除自动记录的译法（手动修改的保留），下次打开时重新翻译。</p>
       <ul id="site-terms" class="sites"></ul>
       <p id="no-site-terms" class="empty">暂无译法记录</p>
       <p id="terms-note" class="note" hidden></p>

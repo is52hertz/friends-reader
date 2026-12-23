@@ -64,10 +64,13 @@ $('save-key').addEventListener('click', async () => {
   note('正在验证…');
   await chrome.storage.local.set({ [key]: value });
   const reply = await ask(test);
+  // (deleted or replaced on the settings page in the meantime: that stands)
+  const kept = (await chrome.storage.local.get(DEFAULTS))[key] === value;
   if (!reply.ok) {
-    await chrome.storage.local.set({ [key]: before });
+    if (kept) await chrome.storage.local.set({ [key]: before });
     return note(reply.error, 'bad');
   }
+  if (!kept) return shown === engine && choose(engine);
   await chrome.storage.local.set({ engine });
   if (shown !== engine) return;
   await choose(engine);

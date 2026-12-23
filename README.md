@@ -30,7 +30,7 @@
 
 | 引擎 | 特点 | 获取 Key |
 |---|---|---|
-| DeepSeek（推荐） | 结合网页标题与上文，术语更准确，PDF 的表格也能翻 | [platform.deepseek.com](https://platform.deepseek.com/api_keys) |
+| DeepSeek（推荐，默认） | 结合网页标题与上文，术语更准确，PDF 的表格也能翻 | [platform.deepseek.com](https://platform.deepseek.com/api_keys) |
 | Google | 官方 Cloud Translation API，逐段翻译，速度快 | [Google Cloud 文档](https://cloud.google.com/translate/docs/setup) |
 
 建议在 Google Cloud 中把 Key 限制为只能调用 Cloud Translation API，并设置每日额度。Google 这条线路目前只用模拟的接口和无效的 Key 测试过，还没有用有效的 Key 实际翻译过，遇到问题欢迎反馈。

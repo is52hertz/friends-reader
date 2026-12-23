@@ -251,9 +251,9 @@ async function survey(pdf, node, no, after, common) {
   const paras = [];
   const held = []; // what is translated, in the page's order; then the tables' cells
   const tableLines = [];
-  for (const para of all) {
+  for (const [i, para] of all.entries()) {
     const what = kind(para);
-    if (isReferences(para)) after.references = true;
+    if (isReferences(para, all.slice(i + 1))) after.references = true;
     else if (after.references && isAppendix(para)) after.references = false;
     else if (after.references) continue;
     if (what === 'text' ? tabular(para) : para.boxes.some(inTable)) {

@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: 扩展版本、浏览器和系统
-      placeholder: 0.15.0，Edge 143，Windows 11
+      placeholder: 例如 0.15.2，Edge 143，Windows 11
     validations:
       required: true
   - type: dropdown

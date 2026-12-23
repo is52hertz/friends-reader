@@ -170,7 +170,28 @@ export function kind(paragraph) {
   return long >= 6 && dense >= 0.7 && text.length >= 40 && !text.includes('=') ? 'text' : 'raw';
 }
 
+// Whether these paragraphs begin a list of references: with a label ("[1]", "[Vas17]"), or with names ("Vaswani, A.",
+// "1. Vaswani, A.; Shazeer, N.", "Ashish Vaswani and Noam Shazeer") and a year before the next heading.
+const NAMES = /^(\d+\.\s+)?\p{Lu}[\p{L}\p{M}\p{N}'’-]*\.?(\s(\p{Lu}[\p{L}\p{M}\p{N}'’-]*\.?|van|von|de|der))*([,;]|\sand\s|\s\(?(19|20)\d\d)/u;
+function isList(rest) {
+  const lines = rest.filter(({ text }) => !/^\d+$/.test(text)); // (less the draft's other line numbers, which cut the entries up)
+  const end = lines.findIndex(({ text, heading }) => heading && !NAMES.test(text) && !/^(19|20)\d\d\b/.test(text));
+  const text = lines.slice(0, end < 0 ? lines.length : end).map((one) => one.text).join(' ');
+  return /^\[[^\]]+\]/.test(text) || (NAMES.test(text) && /[\s(](19|20)\d\d[a-z]?[).,;:]/.test(text));
+}
+
 // References are shown and not translated; an appendix after them is text again.
 // (In small capitals a heading comes as "R EFERENCES", most of it no bigger than the body text.)
-export const isReferences = ({ text }) => /^(\d+\.?)?(references|bibliography|workscited|参考文献)$/i.test(text.replace(/\s/g, ''));
+// rest: the paragraphs after it. In a list of contents the page's number comes on the same line, to the right and as
+// big as the word, with or without a row of dots before it. (A draft's line numbers stand beside the heading itself
+// too: they are small, or to its left, or the list begins right after them.)
+export function isReferences({ text, size, lines: [line] }, rest) {
+  if (!/^(\d+\.?)?(references|bibliography|workscited|参考文献)$/i.test(text.replace(/\s/g, ''))) return false;
+  for (const [i, { text: beside, lines: [next] }] of rest.entries()) {
+    const found = /^[\s.·…]*(\d+|[ivxlc]+)?$/i.exec(beside);
+    if (!found || Math.abs(next.y - line.y) >= size * 0.2) break;
+    if (found[1] && next.x0 > line.x1 && next.parts.at(-1).size > size * 0.8) return isList(rest.slice(i + 1));
+  }
+  return true;
+}
 export const isAppendix = ({ text, heading }) => (heading || (text.length < 90 && !/\p{Ll}/u.test(text))) && /^(([Ss]upplement|SUPPLEMENT|[Aa]ppendi|APPENDI)|[A-Z](\.\d+)*\.?\s+\p{Lu}\s?\p{L})/u.test(text.trim());

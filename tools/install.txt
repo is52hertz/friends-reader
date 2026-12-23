@@ -16,7 +16,7 @@ Friends Reader {version} 安装说明
 快捷键没有反应时，到 chrome://extensions/shortcuts 中设置。
 
 翻译引擎
-- 需要自备 API Key：DeepSeek（推荐，按用量计费）或 Google Cloud Translation。
+- 需要自备 API Key：DeepSeek（默认，推荐，按用量计费）或 Google Cloud Translation。
 - Key 在使用指引或设置页填写，只保存在本机。
 - 需要翻译的文字会发送至所选引擎；整页中文记住的网站，每次打开都会自动发送页面文字。
 

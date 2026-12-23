@@ -25,6 +25,10 @@
 (() => {
   if (window.top !== window || !(document.documentElement instanceof HTMLHtmlElement)) return;
 
+  // What holds the page's content. The rules that go by a class, a label or a mark mean a piece of the page
+  // by it; sites have the same names on what is round all of it ("has-breadcrumb" on <body> with Avada,
+  // "toc-available" on <html> on Wikipedia), and there they say nothing about the text inside.
+  const PAGE = 'html,body,main,[role="main"],:has(main,article,[role="main"],[role="feed"])';
   // Never walked into.
   const SKIP = [
     'script', 'style', 'noscript', 'template', 'textarea', 'input', 'select', 'option', 'button', 'pre', 'code', 'kbd',
@@ -32,10 +36,11 @@
     'dz-tr', 'dz-ui', '[contenteditable=""]', '[contenteditable="true"]', '[contenteditable="plaintext-only"]',
     '[aria-hidden="true"]', '[role="banner"]',
     '[role="contentinfo"]', '[role="menu"]', '[role="menubar"]', '[role="toolbar"]', '[role="tablist"]',
-    '[role="button"]', '[role="search"]', '[role="textbox"]', '[class*="breadcrumb" i]', '[aria-label*="breadcrumb" i]',
+    '[role="button"]', '[role="search"]', '[role="textbox"]',
     '.katex', '.MathJax', '.MathJax_Preview', 'mjx-container',
-    // Friends Player's own UI on the video sites
-    '[class^="fp-"]', '[class*=" fp-"]',
+    // Friends Player's own UI on the video sites, where it leaves its address on <html>. Anywhere else `fp-`
+    // is the site's own (fullPage.js has it on <html>, <body> and every section).
+    'html[data-fp-base] [class^="fp-"]', 'html[data-fp-base] [class*=" fp-"]',
   ].join(',');
   // Navigation is walked into, but its entries are no sentences: there only a run of BLOCK_FROM.words
   // words under at most one link is translated (the announcement a site put in its <nav>; a row of
@@ -47,6 +52,22 @@
     '[class*="table-of-contents" i]', '[class*="tableofcontents" i]', '[id="toc" i]', '[id*="table-of-contents" i]',
     '[id*="tableofcontents" i]', '[aria-label*="table of contents" i]', '[aria-label*="on this page" i]',
   ].join(',');
+  // A trail of breadcrumbs: never walked into either. (An article is none.)
+  const TRAIL = '[class*="breadcrumb" i]:not(article),[aria-label*="breadcrumb" i]:not(article)';
+  // (two paragraphs that say a sentence, links not counted, are no entries: they are a page that has no <main>)
+  const isPage = (el) => {
+    if (!wholes.has(el)) {
+      const words = (part) => count(part.textContent, /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]{2}|\p{L}+/gu);
+      const sentence = (p) => Array.prototype.reduce.call(p.querySelectorAll('a'), (left, link) => left - words(link), words(p)) >= BLOCK_FROM.words;
+      wholes.set(el, el.matches(PAGE) || Array.prototype.filter.call(el.querySelectorAll('p'), sentence).length > 1);
+    }
+    return wholes.get(el);
+  };
+  const inToc = (el) => {
+    const list = el.closest(TOC);
+    return !!list && !isPage(list);
+  };
+  const isTrail = (el) => !!el && el.matches(TRAIL) && !isPage(el);
   // The page's own "do not translate". Honoured on a piece of the page, but not on a root that holds
   // the page's content: web apps put it there to keep Chrome's translator, which rewrites text
   // nodes, away from their framework, and we add an element instead.
@@ -56,7 +77,7 @@
     const box = el.getBoundingClientRect();
     return box.width * box.height > innerWidth * innerHeight / 3;
   };
-  const marked = (el) => el.matches(NO) && el !== document.body && (full ? !wide(el) : !el.querySelector('main,article,[role="main"],[role="feed"]'));
+  const marked = (el) => el.matches(NO) && !el.matches('html,body') && (full ? !wide(el) : !el.matches(PAGE));
   // Inline elements that stay as they are inside a translated sentence (their clone goes into the translation).
   const KEEP = 'code,kbd,samp,var,tt,sub,sup,img,picture,math,br,wbr,.katex,.MathJax,mjx-container,.notranslate,[translate="no"]';
   // Inline elements that are no part of the sentence at all.
@@ -88,7 +109,7 @@
     'script', 'style', 'noscript', 'template', 'textarea', 'input', 'pre', 'code', 'kbd', 'samp', 'var', 'tt', 'svg',
     'math', 'canvas', 'video', 'audio', 'iframe', 'object', 'embed', 'dz-tr', 'dz-ui', '[contenteditable=""]',
     '[contenteditable="true"]', '[contenteditable="plaintext-only"]', '[role="textbox"]',
-    '.katex', '.MathJax', '.MathJax_Preview', 'mjx-container', '[class^="fp-"]', '[class*=" fp-"]',
+    '.katex', '.MathJax', '.MathJax_Preview', 'mjx-container', 'html[data-fp-base] [class^="fp-"]', 'html[data-fp-base] [class*=" fp-"]',
     // (its words are drawn in its shadow root, in the language of its `lang`: see dates())
     'relative-time',
   ].join(',');
@@ -172,7 +193,7 @@
   let engine = 'google';
   let style = 'muted';
   let units = new Set();
-  let unitOf = new WeakMap(); // a unit's first node → the unit
+  let unitOf = new WeakMap(); // a unit's first node (whole-page mode: any node of its run) → the unit
   let byContainer = new WeakMap(); // container → Set of its units
   let queue = [];
   let flying = 0;
@@ -180,6 +201,7 @@
   let scanTimer = 0;
   const dirty = new Set();
   let styles = new Map(); // computed styles, for one scan
+  let wholes = new Map(); // element with a contents list's or breadcrumbs' name → whether it holds the whole page, for one scan (looked up for every block)
   let aimed = null; // the text node the hover key was pressed over, while its block is being found
   let way = 'after'; // where that block's translation goes: 'after' it, in a box that floats by it ('float'), or in its place ('replace')
   let pressed = null; // the button it is the label of, if it is one
@@ -227,7 +249,7 @@
   // --- Finding the units ---
 
   function walk(container) {
-    if (container.matches(skipping()) || marked(container) || (mono(container) && /^pre/.test(css(container).whiteSpace))) return;
+    if (container.matches(skipping()) || (!full && !aimed && isTrail(container)) || marked(container) || (mono(container) && /^pre/.test(css(container).whiteSpace))) return;
     if (full && iconFont(css(container))) return;
     // A language picker, as a whole.
     if (full && picker(container)) return;
@@ -271,14 +293,14 @@
     if (!nodes.length) return;
     if (full) return whole(container, nodes);
     if (aimed && way === 'replace') return instead(container, nodes);
-    if (container.closest(MENUS) || container.closest(TOC)) {
+    if (container.closest(MENUS) || inToc(container)) {
       // An entry that is one link: its translation goes inside the link, where it takes the entry's
       // own look (a menu's and a contents list's rules are written for `li > a`, and a copy of
       // the link put after it comes out as a bare blue link).
       const solid = nodes.filter((node) => !blank(node) && !(node.nodeType === Node.ELEMENT_NODE && css(node).display === 'none'));
       if (solid.length === 1 && solid[0].localName === 'a' && container.localName !== 'a') return walk(solid[0]);
       const links = (node) => (node.nodeType === Node.ELEMENT_NODE ? node.matches('a') + node.querySelectorAll('a').length : 0);
-      if (!container.closest(TOC) && nodes.reduce((sum, node) => sum + links(node), 0) > 1) return;
+      if (!inToc(container) && nodes.reduce((sum, node) => sum + links(node), 0) > 1) return;
     }
     const item = serialize(container, nodes);
     if (!item) return;
@@ -362,7 +384,7 @@
         return { html: `<span i=${map.push({ el: node, keep: true })}>${shown}</span>` };
       }
       // What is never walked into is no part of a sentence either (a site's byline inside a table cell).
-      if (node.matches(skipSelector)) return { html: '' };
+      if (node.matches(skipSelector) || isTrail(node)) return { html: '' };
       const n = map.push({ el: node });
       const before = plain.length;
       const inner = Array.from(node.childNodes, (child) => one(child).html).join('');
@@ -386,11 +408,14 @@
     };
 
     const parts = nodes.map(one);
+    // (a heading laid out as part of a line, in a box of its own, is a heading all the same: Wikipedia's sections.
+    // Not a hidden one, which is no part of what is translated)
+    const heading = nodes.find((node, i) => node.nodeType === Node.ELEMENT_NODE && node.matches(HEADINGS) && parts[i].html.trim());
     while (parts.length && (parts[0].symbol || !parts[0].html.trim())) parts.shift();
     while (parts.length && (parts.at(-1).symbol || !parts.at(-1).html.trim())) parts.pop();
     const html = parts.map((part) => part.html).join('').replace(/ {2,}/g, ' ').trim();
     plain = plain.replace(/\s+/g, ' ').trim();
-    const size = html && html.length <= MAX_UNIT_CHARS ? measure(plain, container) : 0;
+    const size = html && html.length <= MAX_UNIT_CHARS ? measure(plain, heading || container) : 0;
     return size ? { html, plain, map, size } : null;
   }
 
@@ -404,7 +429,7 @@
     const words = count(plain.replace(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu, ' '), /[\p{L}\p{N}]*\p{L}[\p{L}\p{N}]*/gu);
     if (han && kana * 5 < han && han >= words) return 0; // already Chinese
     const size = words + (han + kana + hangul) / 2;
-    const least = full || aimed || container.matches(HEADINGS) || container.closest(TOC) ? 1 : container.closest(MENUS) ? BLOCK_FROM.words : 3;
+    const least = full || aimed || container.matches(HEADINGS) || inToc(container) ? 1 : container.closest(MENUS) ? BLOCK_FROM.words : 3;
     return size >= least ? size : 0;
   }
 
@@ -412,9 +437,15 @@
     old.out?.remove();
     units.delete(old);
     // (or the run, met again with the same words, would be taken for one that is still looked after)
-    for (const node of [old.first, old.start]) if (node && unitOf.get(node) === old) unitOf.delete(node);
+    for (const node of [old.first, old.start, ...(old.nodes || [])]) if (node && unitOf.get(node) === old) unitOf.delete(node);
     byContainer.get(old.container)?.delete(old);
-    queue = queue.filter((queued) => queued !== old);
+    const at = queue.indexOf(old);
+    if (at < 0) return;
+    // (others with the same words may be waiting for the answer to this one: the first of them is sent instead)
+    const [next, ...others] = old.full ? (waiting.get(old.html) || []).filter((one) => units.has(one)) : [];
+    queue.splice(at, 1, ...(next ? [next] : []));
+    if (next) waiting.set(old.html, others);
+    else if (old.full) waiting.delete(old.html);
   }
 
   // --- Whole-page mode: finding what to translate ---
@@ -620,17 +651,30 @@
 
   function whole(container, nodes) {
     const first = nodes[0];
-    const old = unitOf.get(first);
-    if (old?.state === 'done') {
-      if (nodes.length === old.count && nodes.at(-1) === old.end) return;
+    // What the run was taken for before, by any of its nodes: the first may be one the site has just put there.
+    const olds = [...new Set(nodes.map((node) => unitOf.get(node)).filter(Boolean))];
+    if (olds.some((one) => one.state === 'done')) {
+      // (another icon or number in front of the words: they stay as they are)
+      const [old] = olds;
+      if (olds.length === 1 && nodes.length === old.count && nodes.at(-1) === old.end && (unitOf.get(first) === old || !/\p{L}/u.test(first.textContent))) return;
       // The site put something into a translated run or took something out of it: back to what
       // the page says now, and looked at anew.
       restive(container);
-      revert(old);
-      forget(old);
+      for (const one of olds) {
+        revert(one);
+        forget(one);
+        again(one.container); // (another one than this, when the site has moved a node here from there)
+      }
       again(container);
       return;
     }
+    // (not answered yet, and the run begins before it now)
+    for (const one of olds) {
+      if (one.first === first) continue;
+      forget(one);
+      if (one.container !== container) again(one.container);
+    }
+    const old = unitOf.get(first);
     if (restless.has(container)) return;
     // A run with no words of its own between its elements is a row of labels: each on its own.
     if (!nodes.some((node) => node.nodeType === Node.TEXT_NODE && /\p{L}/u.test(node.nodeValue))) {
@@ -692,7 +736,7 @@
       said: nodes.map((node) => node.textContent).join('').replace(/\s+/g, ' ').trim(), // for the reader who asks what it said
     };
     units.add(made);
-    unitOf.set(first, made);
+    for (const node of nodes) unitOf.set(node, made);
     if (!byContainer.has(container)) byContainer.set(container, new Set());
     byContainer.get(container).add(made);
     return made;
@@ -707,7 +751,7 @@
   function fields(root) {
     const all = root.querySelectorAll(FIELDS);
     for (const el of root.matches(FIELDS) ? [root, ...all] : all) {
-      if (el.closest('dz-ui,[class^="fp-"],[class*=" fp-"]')) continue;
+      if (el.closest('dz-ui,html[data-fp-base] [class^="fp-"],html[data-fp-base] [class*=" fp-"]')) continue;
       const name = el.hasAttribute('placeholder') ? 'placeholder' : 'value';
       const now = field(el, name) || '';
       const text = now.replace(/\s+/g, ' ').trim();
@@ -1426,7 +1470,16 @@
   function rescan() {
     scanTimer = 0;
     if (!on) return weed();
+    for (const old of units) {
+      if (!old.full || old.state !== 'done' || old.first.isConnected) continue;
+      // Only the start of a translated run is gone: it goes on from the words that are left, and is
+      // looked at below. All of it: it says what the site wrote again, for the site may put it back.
+      const left = old.owned.find((node) => node.isConnected);
+      if (left) old.first = left;
+      else revert(old);
+    }
     styles = new Map();
+    wholes = new Map();
     for (const old of units) if (!old.first.isConnected) forget(old);
     let roots = dirty.size > 40 ? [document.body] : [...dirty];
     dirty.clear();
@@ -1453,14 +1506,14 @@
   // Walks root, or on a site with `only` the parts of it that `only` allows.
   function within(root) {
     const no = root.closest(NO);
-    if (root.closest(skipping()) || (no && marked(no))) return;
+    if (root.closest(skipping()) || (!full && isTrail(root.closest(TRAIL))) || (no && marked(no))) return;
     if (full) {
       walk(root);
       fields(root);
       return;
     }
     if (!site.only || root.closest(site.only)) return walk(root);
-    for (const part of root.querySelectorAll(site.only)) if (!part.parentElement.closest(site.only) && !part.closest(skipSelector)) walk(part);
+    for (const part of root.querySelectorAll(site.only)) if (!part.parentElement.closest(site.only) && !part.closest(skipSelector) && !isTrail(part.closest(TRAIL))) walk(part);
   }
 
   // --- On and off ---
@@ -1483,7 +1536,7 @@
     pending = true;
     if (said) pill({ done: 0, total: 0 });
     send({ type: 'badge', on: true, full: true });
-    Promise.all([send({ type: 'siteTerms', engine, title: document.title }), settled()]).then(([words]) => {
+    Promise.all([send({ type: 'siteTerms', engine }), settled()]).then(([words]) => {
       if (!pending) return; // switched off, or to side by side, in the meantime
       pending = false;
       fixed = new Map(words.fixed || []);
@@ -1525,6 +1578,7 @@
     send({ type: 'warm', engine });
     if (!full) document.documentElement.dataset.dzStyle = style;
     styles = new Map();
+    wholes = new Map();
     // (the watcher starts after this first walk: what the word lists put on the page during it is not seen)
     within(document.body);
     if (full) dates(document.body);
@@ -2347,6 +2401,7 @@
       return true;
     }
     styles = new Map();
+    wholes = new Map();
     let node = document.caretPositionFromPoint ? document.caretPositionFromPoint(x, y)?.offsetNode : document.caretRangeFromPoint?.(x, y)?.startContainer;
     const button = el.closest(BUTTONS);
     const small = !!button && button.textContent.replace(/\s+/g, ' ').trim().length <= BUTTON_CHARS;
@@ -2410,7 +2465,7 @@
     walker.currentNode = container;
     let last = container;
     for (let node, tries = 0; found.length < 3 && tries < 300 && (node = walker.previousNode()); tries++) {
-      if (blank(node) || last.contains(node) || node.parentElement.closest(skipSelector)) continue;
+      if (blank(node) || last.contains(node) || node.parentElement.closest(skipSelector) || isTrail(node.parentElement.closest(TRAIL))) continue;
       last = node.parentElement;
       while (last !== document.body && inline(last)) last = last.parentElement;
       if (last.contains(container)) last = node.parentElement;
@@ -2659,7 +2714,7 @@
       const anchor = selection?.anchorNode;
       const from = anchor && (anchor.nodeType === Node.ELEMENT_NODE ? anchor : anchor.parentElement);
       if (!text || selection.isCollapsed || !from || !/\p{L}/u.test(text)
-        || from.closest('input,textarea,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"],dz-ui,[class^="fp-"],[class*=" fp-"]')) return;
+        || from.closest('input,textarea,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"],dz-ui,html[data-fp-base] [class^="fp-"],html[data-fp-base] [class*=" fp-"]')) return;
       // Chinese already: nothing to translate.
       const han = count(text, /\p{Script=Han}/gu);
       const words = count(text.replace(/\p{Script=Han}/gu, ' '), /[\p{L}\p{N}]*\p{L}[\p{L}\p{N}]*/gu);
@@ -2762,7 +2817,7 @@
   // Our own PDF reader loads this script as a page script and switches translation itself; the guide
   // page loads it too and follows what the reader tries there.
   if (OWN) {
-    window.duizhao = { ready, start, stop, state, glossary: () => glossary, set: (config) => { engine = config.engine; }, onSelect: (told) => { onSelect = told; } };
+    window.duizhao = { ready, start, stop, state, glossary: () => glossary, clear: () => { stop(); glossary = ''; hide('pick'); hide('card'); }, set: (config) => { engine = config.engine; }, onSelect: (told) => { onSelect = told; } };
   }
 
   // While a translated page is being read its engine's connection is kept: a block scrolled to

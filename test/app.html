@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="fp-on" data-fp-base="">
 <head>
   <meta charset="utf-8">
   <title>duizhao test app</title>
@@ -71,6 +71,11 @@
   <li role="option"><span>Français</span> <span>French</span></li>
   <li role="option"><span>English</span> <span>English</span></li>
 </ul>
+<!-- texts whose start the site changes, in text nodes of their own as React writes them -->
+<p id="likes"><svg width="10" height="10"></svg>12<!-- --> people like this page</p>
+<p id="built">New: <!-- -->your build is running on the main server</p>
+<p id="front">The work on it is done now.</p>
+<p id="handed"><svg width="10" height="10"></svg>The door to the garden is open</p>
 </main>
 <footer id="footer"><a href="/privacy" id="privacy">Privacy policy</a> <span id="rights">All rights reserved</span></footer>
 <script>
@@ -85,6 +90,31 @@
   window.rewrite = (text) => { window.liveText.nodeValue = text; };
   window.addItem = (text) => { const li = document.createElement('li'); li.textContent = text; document.getElementById('list').append(li); return li; };
   window.rerender = () => { document.getElementById('sentence').lastChild.nodeValue = ' for every project you own.'; };
+  // An icon handed on to another text, another icon and count, the first words gone, words put before the first; and a part of the page taken out and put back.
+  const [likes, built, front, handed, form] = ['likes', 'built', 'front', 'handed', 'form'].map((id) => document.getElementById(id));
+  const [icon, count] = likes.childNodes;
+  const behind = form.nextSibling;
+  window.handOn = () => {
+    const old = handed.firstChild;
+    handed.replaceChild(old.cloneNode(), old);
+    front.append(old);
+  };
+  window.restart = () => {
+    likes.replaceChild(icon.cloneNode(), icon);
+    count.nodeValue = '13';
+    built.firstChild.remove();
+    front.prepend('The whole project has a new home. ');
+  };
+  // More than the engines are asked for at once, the last two with the same words.
+  window.addMany = () => {
+    const box = document.createElement('div');
+    box.style = 'font-size: 3px; line-height: 5px';
+    for (let i = 0; i < 200; i++) box.append(Object.assign(document.createElement('p'), { textContent: i < 198 ? `Entry ${i} is one of many here.` : 'The full details are available here.', style: 'margin: 0' }));
+    document.querySelector('main').prepend(box);
+    window.pair = [...box.children].slice(-2);
+  };
+  window.takeOut = () => form.remove();
+  window.putBack = () => behind.before(form);
   // A site that changes pages without loading one and puts a whole new <body> in (Turbo does).
   window.newBody = () => { const body = document.createElement('body'); body.innerHTML = '<p id="fresh">A whole new page has replaced the old one.</p>'; document.documentElement.replaceChild(body, document.body); };
 </script>
