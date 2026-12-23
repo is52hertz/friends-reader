@@ -1,0 +1,142 @@
+/* Friends Reader popup */
+
+body {
+  width: 300px;
+  padding: 18px 20px 20px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+h1 {
+  margin: 0;
+  color: var(--green);
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.idle {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+#toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 50px;
+  font-size: 16px;
+}
+
+/* Whole-page mode: the second way to switch the page on */
+#full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+#full kbd {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+#full.is-on {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* On: the button offers the way back, so it steps down from green */
+#toggle.is-on {
+  border: 2px solid var(--line);
+  border-bottom-width: 4px;
+  background: transparent;
+  color: var(--text);
+}
+
+#toggle.is-on:hover {
+  background: var(--surface);
+}
+
+#toggle.is-on kbd {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.status {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.field {
+  margin-top: 18px;
+}
+
+.name {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.hint a,
+.status a {
+  color: var(--blue);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  cursor: pointer;
+}
+
+.row > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row b {
+  font-weight: 900;
+}
+
+.foot {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.foot .btn {
+  flex: 1;
+  padding: 0;
+}
+
+/* A PDF tab has no page to translate: the engine and site rows give way to the reader button */
+body.is-pdf .field,
+body.is-pdf .row,
+body.is-pdf #full,
+body.is-pdf #full-note,
+body.is-pdf #open-reader {
+  display: none;
+}

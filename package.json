@@ -1,0 +1,15 @@
+{
+  "name": "friends-reader",
+  "private": true,
+  "description": "Development tools of the Friends Reader extension; the extension itself needs none of this",
+  "license": "GPL-3.0-only",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "test": "node tools/test.mjs",
+    "pack": "python3 tools/pack.py"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

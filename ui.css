@@ -1,0 +1,195 @@
+/* Friends Reader — shared by the popup and the settings page: Duolingo-style dark theme (palette and shapes
+   only, no Duolingo assets), the same tokens as Friends Player. */
+
+@font-face {
+  font-family: 'DZ Nunito';
+  src: url('fonts/Nunito.ttf') format('truetype');
+  font-weight: 200 1000;
+}
+
+:root {
+  --bg: #131f24;
+  --surface: #202f36;
+  --line: #37464f;
+  --text: #f1f7fb;
+  --muted: #8fa3ad;
+  --green: #58cc02;
+  --green-dark: #58a700;
+  --blue: #1cb0f6;
+  --blue-tint: rgba(28, 176, 246, 0.14);
+  --red: #ff4b4b;
+  --font: 'DZ Nunito', 'PingFang SC', 'Hiragino Sans GB', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 700 14px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Duolingo buttons: a darker lip under the face, pressed flat on click */
+.btn {
+  height: 46px;
+  padding: 0 18px;
+  border: 2px solid var(--line);
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--blue);
+  font-weight: 800;
+}
+
+.btn:hover {
+  background: var(--surface);
+}
+
+.btn:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.btn.primary {
+  border: 0;
+  border-bottom: 4px solid var(--green-dark);
+  background: var(--green);
+  color: #fff;
+  font-weight: 900;
+}
+
+.btn.primary:hover {
+  background: #61e002;
+}
+
+.btn.primary:active {
+  border-bottom-width: 2px;
+}
+
+.btn.danger {
+  color: var(--red);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Two or more choices side by side, the picked one blue */
+.seg {
+  display: flex;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.seg label {
+  flex: 1;
+  cursor: pointer;
+}
+
+.seg label + label {
+  border-left: 2px solid var(--line);
+}
+
+.seg input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.seg span {
+  display: block;
+  height: 40px;
+  color: var(--muted);
+  font-weight: 800;
+  line-height: 40px;
+  text-align: center;
+}
+
+.seg input:checked + span {
+  background: var(--blue-tint);
+  color: var(--blue);
+}
+
+.seg input:focus-visible + span {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+
+/* A hidden checkbox and a pill that turns green */
+.switch {
+  position: relative;
+  flex: none;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch i {
+  display: block;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background-color 0.15s;
+}
+
+.switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.switch input:checked + i {
+  background: var(--green);
+}
+
+.switch input:checked + i::after {
+  transform: translateX(20px);
+}
+
+.switch input:focus-visible + i {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 26px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.22);
+  font: 800 12px/22px var(--font);
+  text-align: center;
+}

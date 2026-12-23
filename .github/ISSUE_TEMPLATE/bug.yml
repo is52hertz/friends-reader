@@ -1,0 +1,40 @@
+name: 问题反馈
+description: 没有译文、排版乱了、报错等
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 请不要贴 API Key，也不要贴登录后才能看到的私人内容。
+  - type: input
+    id: version
+    attributes:
+      label: 扩展版本、浏览器和系统
+      placeholder: 0.15.0，Edge 143，Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: 哪个功能
+      options: [对照翻译, 整页中文, 鼠标悬停翻译, 划词翻译, PDF 阅读器, 导出 PDF, 设置或其他]
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: 翻译引擎
+      options: [DeepSeek, Google, 与引擎无关]
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: 网址或 PDF 链接
+      description: 能公开访问的链接最有帮助
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么，本来应该怎样
+      description: 写出操作步骤，排版问题请附截图
+    validations:
+      required: true

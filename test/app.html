@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>duizhao test app</title>
+  <style>
+    body { margin: 24px; font: 15px/1.5 system-ui, sans-serif; }
+    .bar { display: flex; gap: 12px; align-items: center; }
+    .icon { font-family: 'Material Icons', sans-serif; }
+    .tip { position: absolute; left: -999px; }
+    .card { position: relative; margin: 12px 0; }
+  </style>
+</head>
+<body>
+<header class="bar" id="bar">
+  <a href="/" id="home">Home</a>
+  <a href="/pricing" id="pricing">Pricing</a>
+  <a href="/acme/widgets/tree/main/docs" id="dir">docs</a>
+  <a href="/gaearon" id="user">gaearon</a>
+  <a href="/acme/widgets/commits?author=SidiEyel" id="author">SidiEyel</a>
+  <button type="button" id="signin"><svg width="10" height="10"></svg> Sign in</button>
+  <button type="button" id="signup"><span class="label">Sign up</span></button>
+  <a href="/join?ref_cta=Sign+up&amp;ref_loc=header" id="tracked">Sign up</a>
+  <button type="button" id="counted"><b id="counted-n">12</b> Comments</button>
+  <span id="stars">51.9k</span>
+  <span id="file">README.md</span>
+  <i class="icon" id="icon" aria-hidden="true">arrow_back</i>
+</header>
+<main>
+<h1 id="title">Manage your team and its projects</h1>
+<p id="sentence">Open the <a href="/settings" id="link">settings page</a> to change your <b id="bold">notification rules</b> for this project.</p>
+<p id="count">You have <b id="n">3</b> new messages in <code id="code">inbox</code> today.</p>
+<p id="named">Read <a href="/acme/widgets/blob/main/CONTRIBUTING.md" id="named-link">CONTRIBUTING.md</a> before you open a pull request.</p>
+<p id="big">This project has 252k stars and is growing fast.</p>
+<p id="order"><b id="o1">Three new members</b> joined the team after <a href="/m" id="o2">the weekly meeting</a> ended.</p>
+<h2 id="t1">Team members</h2>
+<p><a href="/people" id="t2">team members</a> <span id="t3"><b>12</b> Team members</span></p>
+<p id="t4">Invite new team members to this project.</p>
+<div id="row"><a href="/a" id="row-1">Recent activity of the team</a> <a href="/b" id="row-2">Members who joined this month</a></div>
+<div class="card" id="card">Hover the name to see more <span class="tip" id="tip">This tooltip explains what the button does</span></div>
+<form id="form">
+  <label id="lab" for="q">Search the project</label>
+  <input id="q" placeholder="Type a name to search">
+  <textarea id="ta" placeholder="Leave a comment here">Text the reader typed must stay.</textarea>
+  <select id="sel" name="order"><option id="opt1">Newest first</option><option id="opt2">Oldest first</option></select>
+  <input type="submit" id="go" name="go" value="Save changes">
+</form>
+<pre id="pre"><code>const answer = await fetch(url); // stays as it is</code></pre>
+<div id="edit" contenteditable="true">This editable text must not be translated at all.</div>
+<p id="zh">这一段已经是中文了，不应该再被翻译一遍。</p>
+<p id="no" class="notranslate">This paragraph is marked as not to be translated.</p>
+<div class="fp-side" id="fp"><div class="fp-line">This is a subtitle line that belongs to Friends Player.</div></div>
+<p id="live">The build is running on the main server now.</p>
+<p id="tick">Updated a moment ago by the system</p>
+<button type="button" id="clicker">Count the clicks</button>
+<ul id="list"></ul>
+<!-- a tab that keeps its words in data-content for a bold copy that holds its width (GitHub) -->
+<nav id="tabs"><a href="/acme/widgets/pulls" id="tab"><span data-content="Pull requests" id="tab-text">Pull requests</span></a></nav>
+<style>#tab, #tab-text { display: inline-block; } #tab-text::before { content: attr(data-content); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }</style>
+<!-- a search's syntax in a monospaced chip, beside what it means (Vercel's traces) -->
+<div id="kql"><span id="chip" style="font-family: ui-monospace, Menlo, monospace; display: inline-block">environment:</span> <span id="chip-say">Filter by environment</span></div>
+<!-- New in three places: a button, a tab, a badge beside a model's name (OpenAI's platform) -->
+<div id="news"><button type="button" id="new-act">New</button> <span role="tablist"><a href="/feed?sort=new" role="tab" id="new-tab">New</a></span> <span id="model">Atlas 4.1</span> <span id="new-mark" style="display: inline-block; padding: 0 6px; border-radius: 6px; background: #e8e0ff">New</span>
+  <a href="/models/atlas-5" id="card" style="display: block"><span>Atlas 5</span> <span id="new-card" style="display: inline-block">New</span><span style="display: block">Our model for the hardest projects</span></a></div>
+<!-- a language picker (OpenAI's help centre) -->
+<button type="button" id="lang-now"><span id="lang-now-text">English</span></button>
+<ul role="listbox" id="langs">
+  <li role="option"><span id="lang-1">shqip</span> <span id="lang-1e">Albanian</span></li>
+  <li role="option"><span>Deutsch</span> <span>German</span></li>
+  <li role="option"><span id="lang-3">español</span> <span>España</span> <span id="lang-3e">Spanish</span> <span>Spain</span></li>
+  <li role="option"><span>Français</span> <span>French</span></li>
+  <li role="option"><span>English</span> <span>English</span></li>
+</ul>
+</main>
+<footer id="footer"><a href="/privacy" id="privacy">Privacy policy</a> <span id="rights">All rights reserved</span></footer>
+<script>
+  // What a site's own script does with its page: it keeps the nodes it made and writes into them.
+  window.clicks = 0;
+  window.titleClicks = 0;
+  document.getElementById('t1').addEventListener('click', () => { window.titleClicks++; });
+  document.getElementById('clicker').addEventListener('click', () => { window.clicks++; });
+  // What the form would send: a choice without a `value` sends its text, a named submit button its words.
+  document.getElementById('form').addEventListener('submit', (event) => { event.preventDefault(); window.sent = Object.fromEntries(new FormData(event.target, event.submitter)); });
+  window.liveText = document.getElementById('live').firstChild;
+  window.rewrite = (text) => { window.liveText.nodeValue = text; };
+  window.addItem = (text) => { const li = document.createElement('li'); li.textContent = text; document.getElementById('list').append(li); return li; };
+  window.rerender = () => { document.getElementById('sentence').lastChild.nodeValue = ' for every project you own.'; };
+  // A site that changes pages without loading one and puts a whole new <body> in (Turbo does).
+  window.newBody = () => { const body = document.createElement('body'); body.innerHTML = '<p id="fresh">A whole new page has replaced the old one.</p>'; document.documentElement.replaceChild(body, document.body); };
+</script>
+</body>
+</html>

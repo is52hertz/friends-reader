@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Friends Reader 使用指引</title>
+  <!-- content.css and content.js: the sample is translated the way a web page is -->
+  <link rel="stylesheet" href="content.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="options.css">
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <main>
+    <header translate="no">
+      <img src="icons/128.png" alt="" width="56" height="56">
+      <div>
+        <h1>Friends Reader</h1>
+        <p>在下方短文上试用三种翻译方式，约需一分钟</p>
+      </div>
+    </header>
+
+    <section class="card try">
+      <div class="steps" translate="no">
+        <h2>试用</h2>
+        <p id="offline" class="note bad" hidden></p>
+        <ol>
+          <li id="step-hover">
+            <i class="tick"></i>
+            <div><b>翻译一段</b><p>将鼠标指向短文中的任意一段，单独按一下 <kbd id="hover-key">Option</kbd>。再按一次即可取消。</p></div>
+          </li>
+          <li id="step-toggle">
+            <i class="tick"></i>
+            <div><b>对照翻译整篇</b><p>按 <kbd id="toggle-key">未设置</kbd>，每段原文下方都会显示译文。再按一次即可还原。</p></div>
+          </li>
+          <li id="step-select">
+            <i class="tick"></i>
+            <div><b>划词翻译</b><p>双击一个单词或选中一句话，然后点击旁边的「译」按钮。</p></div>
+          </li>
+        </ol>
+        <p id="all-done" class="note good" hidden>已全部完成。其他网页上的用法与此相同。</p>
+      </div>
+      <article id="sample" class="paper" lang="en">
+        <h3>Why the sky is blue</h3>
+        <p>Sunlight looks white, but it is made of every colour of the rainbow. When it enters the air, it meets molecules far smaller than its own wavelength.</p>
+        <p>These molecules scatter blue light much more strongly than red light, an effect known as <em>Rayleigh scattering</em>. So blue reaches your eyes from every part of the sky.</p>
+        <p>At sunset the light travels through far more air. Most of the blue is lost along the way, and what is left is <strong>orange and red</strong>.</p>
+      </article>
+    </section>
+
+    <div translate="no">
+      <section class="card">
+        <h2>翻译引擎</h2>
+        <p class="label"><span id="google-about">Google 免费，无需设置，但需要网络能够连接 Google</span>；DeepSeek 会结合上下文，译文更准确，需填写自己的 API Key，按用量计费。</p>
+        <div class="seg" role="radiogroup" aria-label="引擎">
+          <label><input type="radio" name="engine" value="google"><span>Google</span></label>
+          <label><input type="radio" name="engine" value="deepseek"><span>DeepSeek</span></label>
+        </div>
+        <div id="google" class="line state">
+          <span id="google-note" class="note">正在检测能否连接 Google 翻译…</span>
+          <button type="button" id="google-again" class="btn" hidden>重新检测</button>
+        </div>
+        <div id="own-key" class="state" hidden>
+          <div class="key-line">
+            <input type="password" id="key" autocomplete="off" spellcheck="false" aria-label="API Key">
+            <button type="button" id="save-key" class="btn primary">保存并启用</button>
+          </div>
+          <p id="key-note" class="note"></p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>在其他网页上使用</h2>
+        <ul class="facts">
+          <li><b>先刷新网页</b><span>安装前已打开的网页，需刷新后才能翻译。</span></li>
+          <li><b>对照翻译 <kbd class="toggle-key">未设置</kbd></b><span>适合阅读文章。译文显示在每段原文下方。</span></li>
+          <li><b>整页中文 <kbd id="full-key">未设置</kbd></b><span>适合使用没有中文版的网站。菜单、按钮和正文都会替换为中文，并记住该网站，下次打开时自动翻译。</span></li>
+          <li><b>PDF 阅读器</b><span>在浏览器中打开 PDF 后点击扩展图标，即可左侧看原页、右侧看逐段译文，并可导出保留原版面的中文 PDF。</span></li>
+          <li><b>固定扩展图标</b><span>点击浏览器工具栏的拼图图标，将 Friends Reader 固定显示；以上功能也可从图标中打开。</span></li>
+        </ul>
+        <div class="line">
+          <span id="unbound" class="note bad" hidden>有快捷键尚未设置，可能已被其他扩展占用</span>
+          <button type="button" id="change-shortcut" class="btn">修改快捷键</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>哪些文字会被发送</h2>
+        <ul class="facts plain">
+          <li>翻译时，需要翻译的文字会发送至你选择的引擎（Google 或 DeepSeek）。未触发翻译时不会发送网页内容。</li>
+          <li>「整页中文」和「始终对照翻译」记住的网站，每次打开都会自动发送页面文字，包括登录后可见的内容。可随时在设置中移除网站。</li>
+          <li>使用 DeepSeek 时，还会附带网页标题与上文；较长的文章会发送正文以统一术语；整页中文记录的词条译法会定期发送核查。</li>
+          <li>设置、API Key 和译文缓存仅保存在本机。本扩展没有自己的服务器，不收集使用数据。</li>
+        </ul>
+      </section>
+
+      <div class="line end">
+        <span class="note">可随时在设置页重新打开本指引</span>
+        <button type="button" id="settings" class="btn">打开设置</button>
+      </div>
+    </div>
+  </main>
+  <script src="content.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

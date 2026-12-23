@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Friends Reader</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" alt="" width="28" height="28">
+    <h1>Friends Reader</h1>
+  </header>
+
+  <p class="idle" hidden>此页面无法翻译（不支持浏览器内置页面、应用商店及扩展页面）。如刚安装或更新扩展，请刷新页面后重试。</p>
+
+  <section class="page">
+    <button type="button" id="toggle" class="btn primary"><span id="toggle-text">对照翻译</span><kbd id="key" hidden></kbd></button>
+    <button type="button" id="full" class="btn"><span id="full-text">整页中文</span><kbd id="full-key" hidden></kbd></button>
+    <p id="full-note" class="status">将菜单、按钮和正文替换为中文，并记住此网站</p>
+    <p id="status" class="status" hidden></p>
+    <p id="unbound" class="status" hidden><span id="unbound-what">未设置快捷键</span>，<a href="#" id="set-key">前往设置</a></p>
+    <p id="pdf-note" class="status" hidden>PDF 文档：可在阅读器中左侧看原页、右侧看逐段译文</p>
+
+    <div class="field">
+      <span class="name">引擎</span>
+      <div class="seg" role="radiogroup" aria-label="引擎">
+        <label><input type="radio" name="engine" value="google"><span>Google</span></label>
+        <label><input type="radio" name="engine" value="deepseek"><span>DeepSeek</span></label>
+      </div>
+      <p id="nokey" class="hint" hidden>未填写 <span id="nokey-of">DeepSeek</span> API Key，<a href="#" id="fill-key">前往设置</a></p>
+    </div>
+
+    <label class="row">
+      <span>始终对照翻译 <b id="host"></b></span>
+      <span class="switch"><input type="checkbox" id="always"><i></i></span>
+    </label>
+  </section>
+
+  <div class="foot">
+    <button type="button" id="open-reader" class="btn">PDF 阅读器</button>
+    <button type="button" id="open-settings" class="btn">设置</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

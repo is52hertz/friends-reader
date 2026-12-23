@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm run check
+      - run: mkdir dist && python3 tools/pack.py dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: friends-reader
+          path: dist/*.zip
+          retention-days: 14
+
+  browser:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        part: [guide, page, hover, places, app, pdf]
+        include: # where the shortcuts and the key names are others
+          - { os: windows-latest, part: guide }
+          - { os: windows-latest, part: hover }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Fetch a paper to read
+        if: matrix.part == 'pdf'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: paper
+        with:
+          path: paper.pdf
+          key: arxiv-1706.03762v7
+      - if: matrix.part == 'pdf' && steps.paper.outputs.cache-hit != 'true'
+        run: curl -fsSL --retry 3 -o paper.pdf https://arxiv.org/pdf/1706.03762v7
+      - run: mkdir -p shots
+      - if: matrix.part != 'pdf'
+        run: node tools/e2e.mjs
+        env:
+          FAKE: 1
+          PART: ${{ matrix.part }}
+          SHOTS: shots
+      - if: matrix.part == 'pdf'
+        run: node tools/e2e.mjs paper.pdf shots
+        env:
+          FAKE: 1
+          ENGINE: deepseek
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: screenshots-${{ matrix.part }}-${{ matrix.os }}
+          path: shots/*.png
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Friends Reader 设置</title>
+  <!-- content.css draws the previews exactly as on a page -->
+  <link rel="stylesheet" href="content.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Friends Reader</h1>
+      <p>设置 · 修改立即生效，已打开的页面也会同步更新</p>
+      <button type="button" id="guide" class="btn">使用指引</button>
+    </header>
+
+    <section class="card">
+      <h2>翻译引擎</h2>
+      <p class="label"><span id="google-about">Google 免费，逐句翻译</span>；DeepSeek 会结合页面标题与上下文，术语和指代更准确，按用量计费。</p>
+      <div class="seg" role="radiogroup" aria-label="引擎">
+        <label><input type="radio" name="engine" value="google"><span>Google</span></label>
+        <label><input type="radio" name="engine" value="deepseek"><span>DeepSeek</span></label>
+      </div>
+      <div class="key">
+        <span class="text"><b>DeepSeek API Key</b><small>仅保存在本机扩展中，网页无法读取；保存后不再显示</small></span>
+        <div class="key-line">
+          <input type="password" id="key" autocomplete="off" spellcheck="false" aria-label="DeepSeek API Key">
+          <button type="button" id="save-key" class="btn primary">保存</button>
+          <button type="button" id="test-key" class="btn">测试</button>
+        </div>
+        <p id="key-note" class="note" hidden></p>
+      </div>
+      <div class="key" id="google-own" hidden>
+        <span class="text"><b>Google API Key</b><small>用于 Google 官方的 Cloud Translation API；仅保存在本机扩展中，网页无法读取。<a href="https://cloud.google.com/translate/docs/setup" target="_blank" rel="noreferrer">如何获取</a></small></span>
+        <div class="key-line">
+          <input type="password" id="google-key" autocomplete="off" spellcheck="false" aria-label="Google API Key">
+          <button type="button" id="save-google-key" class="btn primary">保存</button>
+          <button type="button" id="test-google-key" class="btn">测试</button>
+        </div>
+        <p id="google-key-note" class="note" hidden></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>译文样式</h2>
+      <p class="label">译文沿用原文的字体、字号与颜色，可在此选择与原文的区分方式。</p>
+      <div class="looks" role="radiogroup" aria-label="译文样式">
+        <label class="look">
+          <input type="radio" name="style" value="muted">
+          <div class="paper" data-dz-style="muted"></div>
+          <b>弱化字色</b>
+        </label>
+        <label class="look">
+          <input type="radio" name="style" value="bar">
+          <div class="paper" data-dz-style="bar"></div>
+          <b>左侧绿线</b>
+        </label>
+        <label class="look">
+          <input type="radio" name="style" value="dashed">
+          <div class="paper" data-dz-style="dashed"></div>
+          <b>虚线</b>
+        </label>
+        <label class="look">
+          <input type="radio" name="style" value="tint">
+          <div class="paper" data-dz-style="tint"></div>
+          <b>浅绿底色</b>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>划词翻译</h2>
+      <label class="row">
+        <span class="text"><b>选中文字后显示翻译按钮</b><small>点击按钮显示译文卡片；使用 DeepSeek 时会结合所在段落，单词也会按上下文语境翻译</small></span>
+        <span class="switch"><input type="checkbox" id="select"><i></i></span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>鼠标悬停翻译</h2>
+      <label class="row">
+        <span class="text"><b>指向一段文字或一个按钮并按下触发键，仅翻译该处</b><small>再按一次即可取消。仅在按下时将该处文字发送至翻译引擎；使用 DeepSeek 时会附带网页标题与上文</small></span>
+        <span class="switch"><input type="checkbox" id="hover"><i></i></span>
+      </label>
+      <div id="hover-keys">
+        <div class="seg" role="radiogroup" aria-label="触发键">
+          <label><input type="radio" name="hoverKey" value="Alt"><span>Option</span></label>
+          <label><input type="radio" name="hoverKey" value="Control"><span>Control</span></label>
+          <label><input type="radio" name="hoverKey" value="Shift"><span>Shift</span></label>
+        </div>
+        <p class="label">需单独按下并松开触发键；与其他按键组合使用、或正在输入文字时不会触发。页面已开启对照翻译或整页中文时不生效。</p>
+        <div class="how">
+          <span class="text"><b>段落译文的位置</b><small>「原文后」将译文附在该段之后</small></span>
+          <div class="seg" role="radiogroup" aria-label="段落译文的位置">
+            <label><input type="radio" name="hoverText" value="after"><span>原文后</span></label>
+            <label><input type="radio" name="hoverText" value="float"><span>浮动小框</span></label>
+            <label><input type="radio" name="hoverText" value="replace"><span>替换原文</span></label>
+          </div>
+        </div>
+        <div class="how">
+          <span class="text"><b>按钮译文的位置</b><small>「浮动小框」不改变按钮大小；另外两种可能使按钮变宽或换行</small></span>
+          <div class="seg" role="radiogroup" aria-label="按钮译文的位置">
+            <label><input type="radio" name="hoverButton" value="after"><span>原文后</span></label>
+            <label><input type="radio" name="hoverButton" value="float"><span>浮动小框</span></label>
+            <label><input type="radio" name="hoverButton" value="replace"><span>替换原文</span></label>
+          </div>
+        </div>
+        <p class="label">浮动小框不改动网页，移开指针、点击或滚动页面后消失。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>始终对照翻译的网站</h2>
+      <p class="label">打开这些网站时自动开启对照翻译（译文显示在原文下方）。在网站上点击扩展图标并开启「始终对照翻译」，即可添加至此列表。</p>
+      <ul id="sites" class="sites"></ul>
+      <p id="no-sites" class="empty">暂无网站</p>
+    </section>
+
+    <section class="card">
+      <h2>整页中文的网站</h2>
+      <p class="label">打开这些网站的任意页面时，菜单、按钮和正文都会自动替换为中文，页面文字会发送至翻译引擎。在网站上按「整页中文」快捷键，或在扩展弹窗中点击「整页中文」即可添加；再次触发或在此处点击 × 即可取消自动翻译。</p>
+      <ul id="full-sites" class="sites"></ul>
+      <p id="no-full-sites" class="empty">暂无网站</p>
+      <p class="label">每个网站会独立记住界面词条的译法：首次翻译的结果会在此网站固定沿用，不受清空缓存影响。若译法不准确，可在页面上按住 Option 并点击该处进行修改。填写 DeepSeek API Key 后，单个网站每新增 30 条译法会自动交由 DeepSeek 整体核查（仅发送词条与译法，不发送页面正文，约需一分钟），如有修改建议会在该网站页面角落提示；点击「核查」可立即执行。「重置译法」会清除自动记录的译法（手动修改的保留），下次打开时重新翻译。</p>
+      <ul id="site-terms" class="sites"></ul>
+      <p id="no-site-terms" class="empty">暂无译法记录</p>
+      <p id="terms-note" class="note" hidden></p>
+    </section>
+
+    <section class="card">
+      <h2>快捷键</h2>
+      <div class="line">
+        <span>对照翻译 / 还原：<kbd id="shortcut">未设置</kbd>　整页中文 / 还原：<kbd id="full-shortcut">未设置</kbd></span>
+        <button type="button" id="change-shortcut" class="btn">修改快捷键</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>缓存</h2>
+      <div class="line">
+        <span id="cache-count">已翻译的段落会缓存在本地，再次打开时无需重新请求。</span>
+        <button type="button" id="clear-cache" class="btn danger">清空</button>
+      </div>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

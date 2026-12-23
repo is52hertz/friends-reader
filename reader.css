@@ -1,0 +1,286 @@
+/* Friends Reader PDF reader: the original pages on the left in their own scroller, the paragraphs and their
+   translations on the right as the page itself, a bar on top. */
+
+body {
+  --bar: 58px;
+  overflow-y: scroll;
+}
+
+.bar {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--bar);
+  padding: 0 18px;
+  border-bottom: 2px solid var(--line);
+  background: var(--bg);
+}
+
+.bar b {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pages {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.grow {
+  flex: 1;
+}
+
+.show {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bar .seg {
+  flex: none;
+  width: 220px;
+}
+
+.bar .seg span {
+  height: 32px;
+  line-height: 32px;
+}
+
+.bar .btn {
+  flex: none;
+  height: 40px;
+}
+
+/* Exporting: a panel under its button */
+.export {
+  position: fixed;
+  z-index: 11;
+  top: calc(var(--bar) + 8px);
+  right: 18px;
+  width: 360px;
+  padding: 18px 20px;
+  border: 2px solid var(--line);
+  border-bottom-width: 4px;
+  border-radius: 18px;
+  background: var(--bg);
+}
+
+.export b {
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.export p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.export .note {
+  font-size: 13px;
+}
+
+.export .note.bad {
+  color: var(--red);
+}
+
+.export .note.good {
+  color: var(--green);
+}
+
+.picks,
+.busy-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+
+.picks .btn {
+  flex: 1;
+  padding: 0 8px;
+}
+
+.track {
+  flex: 1;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.track i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green);
+  transition: width 0.2s;
+}
+
+/* Nothing open yet */
+.drop {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--bar) 24px 0;
+}
+
+.drop-card {
+  max-width: 460px;
+  padding: 40px 36px;
+  border: 3px dashed var(--line);
+  border-radius: 24px;
+  text-align: center;
+}
+
+.drop-card b {
+  display: block;
+  color: var(--green);
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.drop-card p {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+
+.drop-card.bad b {
+  color: var(--red);
+}
+
+body.is-over .drop-card,
+body.is-over .original {
+  border-color: var(--green);
+  outline: 4px solid var(--green);
+  outline-offset: -4px;
+}
+
+/* Left: the pages as the file draws them */
+.original {
+  position: fixed;
+  inset: var(--bar) 50% 0 0;
+  padding: 16px;
+  overflow: auto;
+  /* At its end the wheel stops here instead of going on to scroll the text. */
+  overscroll-behavior: contain;
+  background: #0b1418;
+}
+
+.page {
+  position: relative;
+  margin: 0 auto 16px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+.page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Where on the page the paragraph under the pointer is */
+.mark {
+  position: absolute;
+  border: 2px solid var(--blue);
+  border-radius: 4px;
+  background: rgba(28, 176, 246, 0.16);
+  pointer-events: none;
+}
+
+/* Right: a sheet of paper to read on */
+.text {
+  min-height: 100vh;
+  margin-left: 50%;
+  padding: calc(var(--bar) + 20px) 36px 45vh;
+  background: #fff;
+  color: #1f2328;
+  font: 400 17px/1.7 Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
+}
+
+.text section + section {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 2px solid #e5e9ec;
+}
+
+.chip {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: #eef2f4;
+  color: #6b7a84;
+  font: 800 12px/1.8 var(--font);
+}
+
+.text p,
+.text h3 {
+  margin: 0 -10px 10px;
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+
+.text h3 {
+  font-size: 1.15em;
+  line-height: 1.4;
+}
+
+.text p:hover,
+.text h3:hover {
+  background: #f1f9e8;
+}
+
+.text .flash {
+  background: #d7f5b1 !important;
+  transition: background-color 0.2s;
+}
+
+/* A figure, a table, a set-off formula: a piece of the page itself */
+.text figure.cut {
+  margin: 14px -10px 18px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+/* Under the pointer a picture gets a line around it, not the paragraphs' wash of colour over it */
+.text figure.cut:hover {
+  outline: 2px solid #cfe6b3;
+}
+
+.text figure.cut canvas {
+  max-width: 100%;
+  height: auto;
+  vertical-align: top;
+}
+
+/* A formula, a table row, a figure's labels: shown small, as they are */
+.text p.raw {
+  color: #8a96a0;
+  font: 400 13px/1.5 var(--font);
+  overflow-wrap: anywhere;
+}
+
+.busy {
+  margin: 24px 0 0;
+  color: #8a96a0;
+  font: 800 14px var(--font);
+}

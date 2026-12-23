@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Friends Reader · PDF 阅读器</title>
+  <!-- content.css and content.js: the right-hand text is translated the way a web page is -->
+  <link rel="stylesheet" href="content.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="reader.css">
+</head>
+<body>
+  <header role="banner" class="bar">
+    <img src="icons/48.png" alt="" width="26" height="26">
+    <b id="name">PDF 阅读器</b>
+    <span id="pages" class="pages" hidden></span>
+    <span class="grow"></span>
+    <label class="show"><span>译文</span><span class="switch"><input type="checkbox" id="translate" checked><i></i></span></label>
+    <div class="seg" role="radiogroup" aria-label="引擎">
+      <label><input type="radio" name="engine" value="google"><span>Google</span></label>
+      <label><input type="radio" name="engine" value="deepseek"><span>DeepSeek</span></label>
+    </div>
+    <button type="button" id="export" class="btn" aria-expanded="false" hidden>导出 PDF</button>
+    <button type="button" id="open" class="btn">打开文件</button>
+    <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+  </header>
+
+  <div id="export-panel" class="export notranslate" role="dialog" aria-label="导出 PDF" hidden>
+    <b>导出 PDF</b>
+    <p>保留原文件的版面、图表与公式，将正文替换为中文。</p>
+    <div id="export-pick" class="picks">
+      <button type="button" class="btn" data-both="">仅译文</button>
+      <button type="button" class="btn" data-both="1">左原文、右译文</button>
+    </div>
+    <div id="export-busy" class="busy-row" hidden>
+      <div class="track"><i id="export-bar"></i></div>
+      <button type="button" id="export-stop" class="btn">取消</button>
+    </div>
+    <p id="export-note" class="note"></p>
+  </div>
+
+  <div id="drop" class="drop">
+    <div class="drop-card">
+      <b id="drop-title">将 PDF 拖放到此处</b>
+      <p id="drop-note">或点击右上角「打开文件」。左侧显示原页面，右侧显示逐段原文与译文。</p>
+    </div>
+  </div>
+
+  <div id="original" class="original" hidden></div>
+  <main id="text" class="text" hidden></main>
+
+  <script src="content.js"></script>
+  <script type="module" src="reader.js"></script>
+</body>
+</html>

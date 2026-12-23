@@ -1,0 +1,154 @@
+/* Friends Reader — what content.js adds to a page: <dz-tr>, one block's translation. It takes the font, size
+   and colour of the text it follows; the look chosen in settings is [data-dz-style] on <html> (and
+   on each preview of the settings page). Layout
+   properties are !important so a site's rule for "every child of p" cannot move it. */
+
+@font-face {
+  font-family: 'DZ Nunito';
+  src: url('chrome-extension://__MSG_@@extension_id__/fonts/Nunito.ttf') format('truetype');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+dz-tr {
+  all: unset;
+}
+
+/* Under its block */
+dz-tr.dz-block {
+  display: block !important;
+  margin: 0.35em 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  float: none !important;
+  position: static !important;
+}
+
+/* After a short block, on the same line */
+dz-tr.dz-inline {
+  display: inline !important;
+  margin: 0 0 0 0.5em !important;
+  padding: 0 !important;
+  border: 0 !important;
+  float: none !important;
+  position: static !important;
+}
+
+/* Under a box the site cuts to so many lines (settle() in content.js): cut to as many */
+dz-tr.dz-block.dz-clamp {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: var(--dz-lines) !important;
+  overflow: hidden !important;
+}
+
+/* The block it follows does not wrap its lines (a clipped title): the translation may */
+dz-tr.dz-wrap {
+  white-space: normal !important;
+}
+
+/* --- Looks --- */
+
+[data-dz-style='muted'] dz-tr.dz-block,
+[data-dz-style='muted'] dz-tr.dz-inline {
+  opacity: 0.68;
+}
+
+[data-dz-style='bar'] dz-tr.dz-block {
+  padding-left: 0.6em !important;
+  border-left: 3px solid #58cc02 !important;
+}
+
+[data-dz-style='bar'] dz-tr.dz-inline {
+  padding-left: 0.4em !important;
+  border-left: 3px solid #58cc02 !important;
+}
+
+[data-dz-style='dashed'] dz-tr.dz-block,
+[data-dz-style='dashed'] dz-tr.dz-inline {
+  text-decoration: underline dashed #58cc02 1.5px;
+  text-underline-offset: 0.28em;
+}
+
+/* A box drawn round the words that takes no room: under this look every box of the page is where
+   and as big as it is under 弱化字色: as much original and translation on the screen as
+   can be, the page as it was. So nothing here is padding or margin that layout sees.
+   Left and right the box reaches a few pixels past the words as two shadows: paint, no width
+   (padding would narrow the column and could break a line; a wider box could give the page a
+   sideways scroll bar). */
+[data-dz-style='tint'] dz-tr.dz-inline,
+[data-dz-style='tint'] dz-tr.dz-block::before {
+  border-radius: clamp(5px, 0.4em, 10px);
+  background: rgba(88, 204, 2, 0.14);
+  box-shadow: clamp(3px, 0.25em, 6px) 0 0 0 rgba(88, 204, 2, 0.14), calc(-1 * clamp(3px, 0.25em, 6px)) 0 0 0 rgba(88, 204, 2, 0.14);
+}
+
+/* On a line of the page: padding above and below an inline box does not make its line higher. */
+[data-dz-style='tint'] dz-tr.dz-inline {
+  padding: 0.16em 0 !important;
+}
+
+/* Under its block: as wide as its words (a column wide once they wrap). The box itself is drawn
+   behind them by ::before, which is out of the flow: a line of it is 1.6em high, or as high as the
+   page's lines where those are higher. What that is more than the words' own lines (nothing from
+   a line height of 1.6 up, more under a tight heading, never past the gap to the original) it
+   reaches above and below them. */
+[data-dz-style='tint'] dz-tr.dz-block {
+  position: relative !important;
+  isolation: isolate !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+}
+
+[data-dz-style='tint'] dz-tr.dz-block::before {
+  content: '' !important;
+  display: block !important;
+  position: absolute !important;
+  z-index: -1 !important;
+  inset: calc(-1 * clamp(0em, (1.6em - 1lh) / 2, 0.35em)) 0 !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  transform: none !important;
+  pointer-events: none !important;
+}
+
+/* fit-content puts the box at the start of the line; where the page centres its text or sets it
+   to the far side (fill() in content.js looks), the box goes with it. */
+[data-dz-style='tint'] dz-tr.dz-block.dz-center {
+  margin-inline: auto !important;
+}
+
+[data-dz-style='tint'] dz-tr.dz-block.dz-end {
+  margin-inline-start: auto !important;
+}
+
+/* --- Waiting and failed --- */
+
+/* A block waiting for its translation shows nothing: one notice at the top of the window says
+   that the page is being translated (content.js). The element is in the page all the same, as the
+   place its translation goes. */
+dz-tr.dz-wait {
+  display: none !important;
+}
+
+dz-tr.dz-err {
+  display: inline-block !important;
+  margin: 0 0 0 0.5em !important;
+  padding: 0 0.7em !important;
+  border: 2px solid #ff4b4b !important;
+  border-radius: 999px;
+  color: #ff4b4b;
+  font: 800 12px/1.6 'DZ Nunito', 'PingFang SC', system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+dz-ui {
+  all: unset;
+}

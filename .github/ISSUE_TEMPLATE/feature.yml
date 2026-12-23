@@ -1,0 +1,15 @@
+name: 功能建议
+description: 想要新功能，或希望现有功能换个做法
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 你遇到了什么情况
+      description: 先说场景和不方便的地方，再说想要的做法
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你想要的做法
